@@ -29,7 +29,7 @@ function __compact_path() {
 
 setopt prompt_subst
 
-autoload -Uz vcs_info
+autoload -Uz add-zsh-hook vcs_info
 zstyle ':vcs_info:*' enable jj git
 
 () {
@@ -115,19 +115,27 @@ __prompt='${_prompt_char}${_user_name}%B%F{green}${_prompt_path}%f%b${_vcs_info}
 ${prompt_leader}'
 
 function prompt_simple() {
+    typeset -g _dotfiles_prompt_mode=simple
     PROMPT=$prompt_leader
 }
 
 function prompt_reset() {
+    typeset -g _dotfiles_prompt_mode=full
     PROMPT=$__prompt
 }
 
 function prompt!() {
-    if [[ $PROMPT == $__prompt ]]; then
+    if [[ ${_dotfiles_prompt_mode:-full} == full ]]; then
         prompt_simple
     else
         prompt_reset
     fi
 }
 
-prompt_reset
+# Terminal integrations decorate PROMPT, so don't infer selection from its
+# current text. Preserve the chosen mode through an in-place reload.
+if [[ ${_dotfiles_prompt_mode:-full} == simple ]]; then
+    prompt_simple
+else
+    prompt_reset
+fi

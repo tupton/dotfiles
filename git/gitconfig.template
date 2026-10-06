@@ -37,7 +37,7 @@
 
 [merge]
     tool = vim_mergetool
-    conflictStyle = diff3
+    conflictStyle = zdiff3
 [mergetool]
     keepBackup = false
 [mergetool "vim_mergetool"]
@@ -46,6 +46,7 @@
 [core]
     excludesfile = ~/.gitignore-global
     ignorecase = true
+    pager = command -v delta >/dev/null 2>&1 && delta || less -RsXFi -x4 -j2
 [push]
     default = {GIT_PUSH_DEFAULT}
 [color]
@@ -99,16 +100,13 @@
     tool = vimdiff
 [difftool]
     prompt = false
-[pager]
-    diff = command -v delta >/dev/null 2>&1 && delta || less -RsXFi -x4 -j2
-    log = command -v delta >/dev/null 2>&1 && delta || less -RsXFi -x4 -j2
-    reflog = command -v delta >/dev/null 2>&1 && delta || less -RsXFi -x4 -j2
-    show = command -v delta >/dev/null 2>&1 && delta || less -RsXFi -x4 -j2
 [interactive]
     diffFilter = delta --color-only
 [delta]
     syntax-theme = Nord
     line-numbers = true
+    navigate = true
+    hyperlinks = true
 [blame]
     markIgnoredLines = true
     markUnblamedLines = true

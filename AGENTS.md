@@ -144,3 +144,17 @@ fi
 - **Test before installing** - `make -n install` shows what will happen
 - **Configs are copied, not linked** - Changes to installed files won't sync back
 - **Some targets require sudo** - the tarsnap `configure-*` and `install-tarsnap-acts` targets (they write to `/Library/LaunchDaemons`, `/etc`, `/usr/local/etc`, `/var/root`)
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues for `tupton/dotfiles`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five default canonical triage labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` and `docs/adr/`. Before exploring, read `docs/agents/domain.md`.

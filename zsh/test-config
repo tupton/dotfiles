@@ -25,4 +25,20 @@ assert-equal() {
     assert-equal "${(j: :)ZSH_AUTOSUGGEST_STRATEGY}" 'atuin history' 'Stable suggestion policy'
 )
 
+(
+    fzf() { return 1 } # The full CLI initializer must not be used.
+    FZF_KEY_BINDINGS="$repo/zsh/tests/fzf-key-bindings.zsh"
+    fzf_init_calls=0
+    bindkey -v
+    zle -N fzf-tab-complete
+    bindkey -M viins '^I' fzf-tab-complete
+    bindkey -M emacs '^I' fzf-tab-complete
+    source "$repo/zsh/zshrc.d/fzf.zsh"
+    source "$repo/zsh/zshrc.d/fzf.zsh"
+    assert-equal "$fzf_init_calls" 1 'fzf initializes once'
+    assert-equal "$(bindkey -M viins '^I')" '"^I" fzf-tab-complete' 'Insert Tab stays with fzf-tab'
+    assert-equal "$(bindkey -M emacs '^I')" '"^I" fzf-tab-complete' 'Emacs Tab stays with fzf-tab'
+    assert-equal "$(bindkey -M vicmd '^R')" '"^R" fzf-history-widget' 'fzf provides Normal history search'
+)
+
 print 'Zsh configuration behavior checks passed.'

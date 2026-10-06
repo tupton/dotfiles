@@ -41,4 +41,18 @@ assert-equal() {
     assert-equal "$(bindkey -M vicmd '^R')" '"^R" fzf-history-widget' 'fzf provides Normal history search'
 )
 
+(
+    fzf() { return 1 }
+    FZF_GIT_SH="$repo/zsh/tests/not-present"
+    bindkey -v
+    source "$repo/zsh/zshrc.d/keys.zsh"
+    source "$repo/zsh/zshrc.d/keys.zsh"
+    assert-equal "$(bindkey -M viins '^H')" '"^H" vi-backward-delete-char' 'Insert Ctrl-H deletes'
+    assert-equal "$(bindkey -M vicmd '^H')" '"^H" vi-backward-char' 'Normal Ctrl-H keeps vi behavior'
+    for keymap in emacs viins vicmd; do
+        assert-equal "$(bindkey -M "$keymap" '^G^F')" '"^G^F" fzf-gf-widget' "$keymap Git Ctrl-letter shortcut"
+        assert-equal "$(bindkey -M "$keymap" '^Gf')" '"^Gf" fzf-gf-widget' "$keymap Git letter shortcut"
+    done
+)
+
 print 'Zsh configuration behavior checks passed.'

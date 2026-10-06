@@ -171,7 +171,7 @@ install-claude : install-local-bin
 	cp -p -- claude/claude-extract-automode "$(HOME)"/.local/bin/claude-extract-automode
 	claude/install-settings
 
-test : test-setup test-zsh test-bash
+test : test-setup test-zsh test-zsh-config test-bash
 
 test-setup :
 	@for setup in git/setup claude/install-* vim/install-* vim/update-* zsh/install-* zsh/update-*; do \
@@ -200,3 +200,5 @@ test-bash :
 	done
 	@echo "All bash scripts parsed successfully."
 
+test-zsh-config :
+	zsh -f zsh/test-config

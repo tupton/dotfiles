@@ -1,0 +1,28 @@
+#!/usr/bin/env zsh
+
+# Behavioral checks use isolated shells and stub integrations, not ~/.zshrc.
+setopt err_exit pipe_fail
+repo=${0:A:h:h}
+
+assert-equal() {
+    if [[ "$1" != "$2" ]]; then
+        print -u2 -r -- "$3: expected '$2', got '$1'"
+        return 1
+    fi
+}
+
+(
+    atuin_init_calls=0
+    ZSH_AUTOSUGGEST_STRATEGY=(history)
+    atuin() {
+        [[ "$*" == 'init zsh --disable-ai' ]] || return 1
+        print -r -- '(( atuin_init_calls += 1 ))'
+        print -r -- 'ZSH_AUTOSUGGEST_STRATEGY=(atuin "${ZSH_AUTOSUGGEST_STRATEGY[@]}")'
+    }
+    source "$repo/zsh/zshrc.d/atuin.zsh"
+    source "$repo/zsh/zshrc.d/atuin.zsh"
+    assert-equal "$atuin_init_calls" 1 'Atuin initializes once'
+    assert-equal "${(j: :)ZSH_AUTOSUGGEST_STRATEGY}" 'atuin history' 'Stable suggestion policy'
+)
+
+print 'Zsh configuration behavior checks passed.'

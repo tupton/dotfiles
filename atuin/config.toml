@@ -172,3 +172,6 @@ keymap_cursor = { emacs = "blink-block", vim_insert = "blink-block", vim_normal 
 #
 # Set commands that should be totally stripped and ignored from stats
 #common_prefix = ["sudo"]
+
+[ai]
+enabled = false

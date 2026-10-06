@@ -19,8 +19,8 @@ assert-equal() {
         print -r -- '(( atuin_init_calls += 1 ))'
         print -r -- 'ZSH_AUTOSUGGEST_STRATEGY=(atuin "${ZSH_AUTOSUGGEST_STRATEGY[@]}")'
     }
-    source "$repo/zsh/zshrc.d/atuin.zsh"
-    source "$repo/zsh/zshrc.d/atuin.zsh"
+    source "$repo/zsh/zshrc.d/0310-atuin.zsh"
+    source "$repo/zsh/zshrc.d/0310-atuin.zsh"
     assert-equal "$atuin_init_calls" 1 'Atuin initializes once'
     assert-equal "${(j: :)ZSH_AUTOSUGGEST_STRATEGY}" 'atuin history' 'Stable suggestion policy'
 )
@@ -33,8 +33,8 @@ assert-equal() {
     zle -N fzf-tab-complete
     bindkey -M viins '^I' fzf-tab-complete
     bindkey -M emacs '^I' fzf-tab-complete
-    source "$repo/zsh/zshrc.d/fzf.zsh"
-    source "$repo/zsh/zshrc.d/fzf.zsh"
+    source "$repo/zsh/zshrc.d/0300-fzf.zsh"
+    source "$repo/zsh/zshrc.d/0300-fzf.zsh"
     assert-equal "$fzf_init_calls" 1 'fzf initializes once'
     assert-equal "$(bindkey -M viins '^I')" '"^I" fzf-tab-complete' 'Insert Tab stays with fzf-tab'
     assert-equal "$(bindkey -M emacs '^I')" '"^I" fzf-tab-complete' 'Emacs Tab stays with fzf-tab'
@@ -45,8 +45,10 @@ assert-equal() {
     fzf() { return 1 }
     FZF_GIT_SH="$repo/zsh/tests/not-present"
     bindkey -v
-    source "$repo/zsh/zshrc.d/keys.zsh"
-    source "$repo/zsh/zshrc.d/keys.zsh"
+    source "$repo/zsh/zshrc.d/0600-fzf-git.zsh"
+    source "$repo/zsh/zshrc.d/0950-keys.zsh"
+    source "$repo/zsh/zshrc.d/0600-fzf-git.zsh"
+    source "$repo/zsh/zshrc.d/0950-keys.zsh"
     assert-equal "$(bindkey -M viins '^H')" '"^H" vi-backward-delete-char' 'Insert Ctrl-H deletes'
     assert-equal "$(bindkey -M vicmd '^H')" '"^H" vi-backward-char' 'Normal Ctrl-H keeps vi behavior'
     for keymap in emacs viins vicmd; do
@@ -56,11 +58,11 @@ assert-equal() {
 )
 
 (
-    source "$repo/zsh/zshrc.d/prompt.zsh"
+    source "$repo/zsh/zshrc.d/0900-prompt.zsh"
     PROMPT="decorated $PROMPT"
     prompt!
     assert-equal "$_dotfiles_prompt_mode" simple 'Decorated full prompt toggles to simple'
-    source "$repo/zsh/zshrc.d/prompt.zsh"
+    source "$repo/zsh/zshrc.d/0900-prompt.zsh"
     assert-equal "$PROMPT" "$prompt_leader" 'Reload preserves simple prompt'
     assert-equal "${#precmd_functions}" 2 'Reload does not duplicate prompt hooks'
     prompt!
@@ -71,11 +73,11 @@ assert-equal() {
     HOME="$repo/zsh/tests/iterm-home"
     iterm_init_calls=0
     TERM_PROGRAM=ghostty
-    source "$repo/zsh/zshrc.d/iterm.zsh"
+    source "$repo/zsh/zshrc.d/0910-iterm.zsh"
     assert-equal "$iterm_init_calls" 0 'iTerm integration is not loaded in Ghostty'
     TERM_PROGRAM=iTerm.app
-    source "$repo/zsh/zshrc.d/iterm.zsh"
-    source "$repo/zsh/zshrc.d/iterm.zsh"
+    source "$repo/zsh/zshrc.d/0910-iterm.zsh"
+    source "$repo/zsh/zshrc.d/0910-iterm.zsh"
     assert-equal "$iterm_init_calls" 1 'iTerm initializes once in iTerm'
 )
 
@@ -85,8 +87,8 @@ assert-equal() {
         [[ "$*" == 'init zsh' ]] || return 1
         print -r -- '(( zoxide_init_calls += 1 ))'
     }
-    source "$repo/zsh/zshrc.d/zoxide.zsh"
-    source "$repo/zsh/zshrc.d/zoxide.zsh"
+    source "$repo/zsh/zshrc.d/0980-zoxide.zsh"
+    source "$repo/zsh/zshrc.d/0980-zoxide.zsh"
     assert-equal "$zoxide_init_calls" 1 'zoxide initializes once'
 )
 

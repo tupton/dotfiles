@@ -12,6 +12,8 @@ This is a personal dotfiles collection for macOS/Linux. Configs are organized by
 |------|---------|
 | Run all tests | `make test` |
 | Test zsh/bash syntax | `make test-zsh` / `make test-bash` |
+| Test zsh startup/reload and installation | `make test-zsh-config test-zsh-install` |
+| Preflight zsh installation | `zsh -f zsh/install-config --check` |
 | List all targets | `make list` |
 | Install all defaults | `make install` |
 | Install specific tool | `make install-<tool>` (e.g., `make install-git`) |
@@ -24,6 +26,7 @@ This is a personal dotfiles collection for macOS/Linux. Configs are organized by
 ### What Gets Tested
 1. **Shell scripts** - Parsed with `zsh --no-exec` and `bash -n` for syntax errors
 2. **Setup scripts** - All install/update scripts validated for shell syntax
+3. **Zsh behavior** - Isolated fixture homes check startup order, keymaps, reload stability, and safe installation
 
 Vim configs are not linted. Don't add vint back: it is unmaintained and broken on modern setuptools.
 
@@ -55,11 +58,13 @@ CircleCI runs `make test` against zsh 5.8.1 and 5.9. See `.circleci/config.yml`.
 - Scripts go in appropriate directory (`git/` for git extensions, `zsh/zshrc.d/` for modular zsh config)
 - Git helper scripts use `git-<name>` naming convention (callable as `git <name>`)
 - Use `#!/usr/bin/env zsh` or `#!/usr/bin/env bash` shebang
-- Functions for reusable blocks in `zsh/zshrc.d/functions.zsh`
-- Aliases in `zsh/zshrc.d/aliases.zsh`
+- Functions for reusable blocks in `zsh/zshrc.d/0200-functions.zsh`
+- Aliases in `zsh/zshrc.d/0410-aliases.zsh`
 
 ### Zsh Specifics
-- Modular configs go in `zsh/zshrc.d/*.zsh` (auto-sourced)
+- Modular configs use four-digit prefixes in `zsh/zshrc.d/` (sourced numerically, including Oh My Zsh)
+- Keep dependency setup before integrations and highlighting last; preserve integrations' inherited bindings unless explicitly overriding them
+- Integration initialization is once per shell; personal settings and functions reapply on `reload!`
 - Use `$HOME` instead of `~` for portability in quoted strings
 - Check for command availability with `command -v <cmd> &>/dev/null` before using
 
@@ -103,9 +108,9 @@ CircleCI runs `make test` against zsh 5.8.1 and 5.9. See `.circleci/config.yml`.
 4. Installed via `make install-git` to `~/.local/bin/`
 
 ### Adding Zsh Functions/Aliases
-- Functions: Add to `zsh/zshrc.d/functions.zsh`
-- Aliases: Add to `zsh/zshrc.d/aliases.zsh`
-- Tool-specific: Create `zsh/zshrc.d/<tool>.zsh`
+- Functions: Add to `zsh/zshrc.d/0200-functions.zsh`
+- Aliases: Add to `zsh/zshrc.d/0410-aliases.zsh`
+- Tool-specific: Create `zsh/zshrc.d/<four-digit-prefix>-<tool>.zsh` in dependency order
 
 ## Common Patterns
 
@@ -143,6 +148,7 @@ fi
 - **Never commit secrets** - Git config uses templates with placeholders
 - **Test before installing** - `make -n install` shows what will happen
 - **Configs are copied, not linked** - Changes to installed files won't sync back
+- **Zsh installation is ownership-checked** - `zsh/install-config` backs up installed configuration and archives only verified obsolete managed files. Preserve installed-only extensions; they load through `0970-local.zsh` before highlighting. Locally edited managed files stop installation.
 - **Some targets require sudo** - the tarsnap `configure-*` and `install-tarsnap-acts` targets (they write to `/Library/LaunchDaemons`, `/etc`, `/usr/local/etc`, `/var/root`)
 
 ## Agent skills

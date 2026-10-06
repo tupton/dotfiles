@@ -18,10 +18,9 @@ bindkey '^[[4~' end-of-line
 bindkey '^[[3~' delete-char
 bindkey '^?' backward-delete-char
 
-if command -v atuin &>/dev/null && (( ${+widgets[atuin-search]} )); then
-  bindkey '^r' atuin-search
-else
-  bindkey '^r' history-incremental-search-backward
+if command -v atuin &>/dev/null && ((${+widgets[atuin-search]})); then
+  bindkey -M viins '^r' atuin-search-viins
+  bindkey -M vicmd '^r' atuin-search-vicmd
 fi
 
 # https://github.com/junegunn/fzf-git.sh/blob/d5b0a5dcd1e073b8bfca45338d5dfad3e5642471/fzf-git.sh#L185

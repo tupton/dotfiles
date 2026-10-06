@@ -10,7 +10,6 @@ mkdir -p -- "$HOME/.zshrc.d" "$scratch/brew/share/zsh/site-functions" || exit 1
 cp -- "$repo/zsh/zshrc" "$HOME/.zshrc" || exit 1
 cp -- "$repo"/zsh/zshrc.d/*.zsh "$HOME/.zshrc.d" || exit 1
 cp -- "$repo/zsh/tests/local.zsh" "$HOME/.zshrc.d/_local.zsh" || exit 1
-print 'exit 99' > "$HOME/.zshrc.d/aliases.zsh" # Legacy managed names are inert.
 print 'exit 99' > "$HOME/.zshrc.d/.hidden.zsh"
 mkdir -- "$HOME/.zshrc.d/directory.zsh"
 

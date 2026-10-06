@@ -12,8 +12,7 @@ This is a personal dotfiles collection for macOS/Linux. Configs are organized by
 |------|---------|
 | Run all tests | `make test` |
 | Test zsh/bash syntax | `make test-zsh` / `make test-bash` |
-| Test zsh startup/reload and installation | `make test-zsh-config test-zsh-install` |
-| Preflight zsh installation | `zsh -f zsh/install-config --check` |
+| Test zsh startup/reload behavior | `make test-zsh-config` |
 | List all targets | `make list` |
 | Install all defaults | `make install` |
 | Install specific tool | `make install-<tool>` (e.g., `make install-git`) |
@@ -26,7 +25,7 @@ This is a personal dotfiles collection for macOS/Linux. Configs are organized by
 ### What Gets Tested
 1. **Shell scripts** - Parsed with `zsh --no-exec` and `bash -n` for syntax errors
 2. **Setup scripts** - All install/update scripts validated for shell syntax
-3. **Zsh behavior** - Isolated fixture homes check startup order, keymaps, reload stability, and safe installation
+3. **Zsh behavior** - Isolated fixture homes check startup order, keymaps, and reload stability
 
 Vim configs are not linted. Don't add vint back: it is unmaintained and broken on modern setuptools.
 
@@ -148,7 +147,7 @@ fi
 - **Never commit secrets** - Git config uses templates with placeholders
 - **Test before installing** - `make -n install` shows what will happen
 - **Configs are copied, not linked** - Changes to installed files won't sync back
-- **Zsh installation is ownership-checked** - `zsh/install-config` backs up installed configuration and archives only verified obsolete managed files. Preserve installed-only extensions; they load through `0970-local.zsh` before highlighting. Locally edited managed files stop installation.
+- **Zsh installation is a plain copy** - Matching destination files are overwritten; unrelated files remain. When renaming fragments, clean up the old installed names manually. Installed-only, unnumbered extensions load through `0970-local.zsh` before highlighting.
 - **Some targets require sudo** - the tarsnap `configure-*` and `install-tarsnap-acts` targets (they write to `/Library/LaunchDaemons`, `/etc`, `/usr/local/etc`, `/var/root`)
 
 ## Agent skills

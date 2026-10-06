@@ -132,9 +132,11 @@ install-zsh : install-zsh-config \
 	install-oh-my-zsh
 
 install-zshd :
-	HOME="$(HOME)" zsh -f zsh/install-config
+	mkdir -p -- "$(HOME)"/.zshrc.d
+	cp -p -- zsh/zshrc.d/* "$(HOME)"/.zshrc.d
 
 install-zsh-config : install-zshd
+	cp -p -- zsh/zshrc "$(HOME)"/.zshrc
 
 install-oh-my-zsh :
 	zsh/install-oh-my-zsh
@@ -169,7 +171,7 @@ install-claude : install-local-bin
 	cp -p -- claude/claude-extract-automode "$(HOME)"/.local/bin/claude-extract-automode
 	claude/install-settings
 
-test : test-setup test-zsh test-zsh-config test-zsh-install test-bash
+test : test-setup test-zsh test-zsh-config test-bash
 
 test-setup :
 	@for setup in git/setup claude/install-* vim/install-* vim/update-* zsh/install-* zsh/update-*; do \
@@ -201,6 +203,3 @@ test-bash :
 test-zsh-config :
 	zsh -f zsh/test-config
 	env -u FPATH zsh -dfi zsh/test-startup
-
-test-zsh-install :
-	zsh -f zsh/test-install

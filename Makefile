@@ -181,7 +181,7 @@ test-setup :
 	@echo "All setup scripts parsed successfully."
 
 test-zsh :
-	@for zsh in zsh/zshrc zsh/zshrc.d/*.zsh git/git-* claude/claude-extract-automode ; do \
+	@for zsh in zsh/zshrc zsh/zshrc.d/*.zsh zsh/test-* git/git-* claude/claude-extract-automode ; do \
 		echo "Parsing $$zsh" ; \
 		if [ -f "$$zsh" ] && ! zsh --no-exec "$$zsh" ; then \
 			exit 1 ; \
@@ -200,6 +200,7 @@ test-bash :
 
 test-zsh-config :
 	zsh -f zsh/test-config
+	env -u FPATH zsh -dfi zsh/test-startup
 
 test-zsh-install :
 	zsh -f zsh/test-install

@@ -1,7 +1,4 @@
-# Source installed-only, unnumbered extensions as a late override layer.
-# Numbered fragments are already handled by the main loader.
-# Source at top level: an extension's typeset declarations must stay global,
-# just as they did in the original loader.
+# Source any non-numbered (not tracked in this repo) files in zshrc.d
 for _dotfiles_local_config in "$HOME"/.zshrc.d/*.zsh(N); do
     [[ -f "$_dotfiles_local_config" ]] || continue
     _dotfiles_local_name=${_dotfiles_local_config:t}

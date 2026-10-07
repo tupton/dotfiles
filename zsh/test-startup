@@ -10,6 +10,7 @@ mkdir -p -- "$HOME/.zshrc.d" "$scratch/brew/share/zsh/site-functions" || exit 1
 cp -- "$repo/zsh/zshrc" "$HOME/.zshrc" || exit 1
 cp -- "$repo"/zsh/zshrc.d/*.zsh "$HOME/.zshrc.d" || exit 1
 cp -- "$repo/zsh/tests/local.zsh" "$HOME/.zshrc.d/_local.zsh" || exit 1
+cp -- "$repo/zsh/tests/iterm-home/.iterm2_shell_integration.zsh" "$HOME/.iterm2_shell_integration.zsh" || exit 1
 print 'exit 99' > "$HOME/.zshrc.d/.hidden.zsh"
 mkdir -- "$HOME/.zshrc.d/directory.zsh"
 
@@ -17,27 +18,29 @@ fail() { print -u2 -r -- "$*"; exit 1 }
 assert-equal() { [[ "$1" == "$2" ]] || fail "$3: expected '$2', got '$1'" }
 events=()
 omz_init_calls=0
-mise_refresh_calls=0
 fzf_init_calls=0
 atuin_init_calls=0
 zoxide_init_calls=0
 highlight_init_calls=0
+iterm_init_calls=0
 local_extension_calls=0
 
 # Keep every initializer inside the fixture; never evaluate real tool hooks.
 ZSH="$repo/zsh/tests/omz"
 ZSH_CUSTOM="$ZSH/custom"
-_dotfiles_brew_loaded=1
 TERM=xterm-256color
 TERM_PROGRAM=ghostty
 TEST_BREW_PREFIX="$scratch/brew"
-FZF_KEY_BINDINGS="$repo/zsh/tests/fzf-key-bindings.zsh"
 FZF_GIT_SH="$scratch/not-present"
+function /opt/homebrew/bin/brew() { return 0 }
 brew() { print -r -- "$TEST_BREW_PREFIX" }
 vim() { return 0 }
 nvim() { return 0 }
 opencode() { return 0 }
-fzf() { return 1 }
+fzf() {
+    [[ "$*" == --zsh ]] || return 1
+    cat "$repo/zsh/tests/fzf-init.zsh"
+}
 atuin() {
     [[ "$*" == 'init zsh --disable-ai' ]] || return 1
     cat "$repo/zsh/tests/atuin-init.zsh"
@@ -57,41 +60,31 @@ assert-equal "$(bindkey -M vicmd '^R')" '"^R" fzf-history-widget' 'Inherited Nor
 assert-equal "$(bindkey -M vicmd '/')" '"/" atuin-search' 'Inherited Normal slash'
 assert-equal "$(bindkey -M viins '?')" '"?" self-insert' 'No AI question-mark binding'
 assert-equal "$(bindkey -M viins '^H')" '"^H" vi-backward-delete-char' 'Ctrl-H defaults'
-assert-equal "$(bindkey -M viins '^I')" '"^I" fzf-tab-complete' 'Tab stays with fzf-tab'
+assert-equal "$(bindkey -M viins '^I')" '"^I" fzf-completion' 'Tab uses upstream fzf completion'
+assert-equal "$fzf_default_completion" fzf-tab-complete 'Ordinary completion falls back to fzf-tab'
 assert-equal "${(j: :)events}" 'omz atuin local zoxide highlighting' 'Startup phase order'
 assert-equal "${LOCAL_EXTENSION_PARAMETER:-}" kept 'Local extension declarations stay global'
-assert-equal "${_dotfiles_iterm_loaded:-no}" no 'No iTerm integration in Ghostty'
+assert-equal "$iterm_init_calls" 0 'No iTerm integration in Ghostty'
 assert-equal "${(j: :)ZSH_AUTOSUGGEST_STRATEGY}" 'atuin history' 'Suggestion ordering'
 [[ ${aliases[ls]} == 'ls -F'* ]] || fail 'Custom ls options were lost'
 
-hooks_before="${(j: :)precmd_functions}|${(j: :)chpwd_functions}|${(j: :)preexec_functions}"
-fpath_before="${(j: :)fpath}"
-for iteration in 1 2 3; do
-    source "$HOME/.zshrc"
-    assert-equal "${(j: :)precmd_functions}|${(j: :)chpwd_functions}|${(j: :)preexec_functions}" "$hooks_before" 'Reload hook stability'
-    assert-equal "${(j: :)fpath}" "$fpath_before" 'Reload fpath stability'
-    assert-equal "${(j: :)ZSH_AUTOSUGGEST_STRATEGY}" 'atuin history' 'Reload suggestion stability'
-    assert-equal "${widgets[local-widget]}" user:_dotfiles_highlight_widget_local-widget 'Recreated local widget is highlighted'
-    if (( iteration == 1 )); then
-        widget_count=${#widgets}
-    else
-        assert-equal "${#widgets}" "$widget_count" 'Reload does not grow widget wrappers'
-    fi
-done
 for count in "$omz_init_calls" "$atuin_init_calls" "$fzf_init_calls" "$zoxide_init_calls" "$highlight_init_calls"; do
-    assert-equal "$count" 1 'Integration initializes once'
+    assert-equal "$count" 1 'Integration initializes at startup'
 done
-assert-equal "$mise_refresh_calls" 4 'mise activation once, environment refreshed on reload'
-assert-equal "$local_extension_calls" 4 'Local extensions are reapplied'
+assert-equal "$local_extension_calls" 1 'Local extensions load at startup'
 
 (
-    unset _dotfiles_omz_loaded
     unfunction fzf
     path=("$HOME/.local/bin" /usr/bin /bin)
     bindkey -d
     source "$repo/zsh/zshrc.d/0100-oh-my-zsh.zsh"
-    (( ! ${plugins[(Ie)fzf-tab]} )) || fail 'fzf-tab loads without fzf'
-    [[ $(bindkey -M viins '^I') != *fzf-tab-complete* ]] || fail 'Missing fzf captured Tab'
+    (( ${plugins[(Ie)fzf-tab]} )) || fail 'fzf-tab is missing from the plugin list'
+    source "$repo/zsh/zshrc.d/0110-editing.zsh"
+    assert-equal "$(bindkey -M viins '^I')" '"^I" fzf-tab-complete' 'OMZ installs fzf-tab without fzf'
+    source "$repo/zsh/zshrc.d/0300-fzf.zsh"
+    assert-equal "$(bindkey -M viins '^I')" '"^I" expand-or-complete' 'Missing fzf restores ordinary Tab completion'
+    (( ! ${+_ftb_orig_widget} )) || fail 'fzf-tab remains enabled without fzf'
+    assert-equal "$fzf_init_calls" 1 'Missing fzf skips initialization'
 ) || exit 1
 
-print 'Zsh startup and repeated-reload checks passed.'
+print 'Zsh startup checks passed.'

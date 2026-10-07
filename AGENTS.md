@@ -12,7 +12,7 @@ This is a personal dotfiles collection for macOS/Linux. Configs are organized by
 |------|---------|
 | Run all tests | `make test` |
 | Test zsh/bash syntax | `make test-zsh` / `make test-bash` |
-| Test zsh startup/reload behavior | `make test-zsh-config` |
+| Test zsh startup behavior | `make test-zsh-config` |
 | List all targets | `make list` |
 | Install all defaults | `make install` |
 | Install specific tool | `make install-<tool>` (e.g., `make install-git`) |
@@ -25,7 +25,7 @@ This is a personal dotfiles collection for macOS/Linux. Configs are organized by
 ### What Gets Tested
 1. **Shell scripts** - Parsed with `zsh --no-exec` and `bash -n` for syntax errors
 2. **Setup scripts** - All install/update scripts validated for shell syntax
-3. **Zsh behavior** - Isolated fixture homes check startup order, keymaps, and reload stability
+3. **Zsh behavior** - Isolated fixture homes check startup order, keymaps, and completion
 
 Vim configs are not linted. Don't add vint back: it is unmaintained and broken on modern setuptools.
 
@@ -63,7 +63,7 @@ CircleCI runs `make test` against zsh 5.8.1 and 5.9. See `.circleci/config.yml`.
 ### Zsh Specifics
 - Modular configs use four-digit prefixes in `zsh/zshrc.d/` (sourced numerically, including Oh My Zsh)
 - Keep dependency setup before integrations and highlighting last; preserve integrations' inherited bindings unless explicitly overriding them
-- Integration initialization is once per shell; personal settings and functions reapply on `reload!`
+- Configuration changes require a new shell; `reload!` is best-effort, with no reload-safety guards or tests
 - Use `$HOME` instead of `~` for portability in quoted strings
 - Check for command availability with `command -v <cmd> &>/dev/null` before using
 

@@ -47,9 +47,7 @@ bind-git-helper() {
   done
   for c in $@; do
     eval "fzf-g$c-widget() { local result=\$(_g$c | join-lines); zle reset-prompt; LBUFFER+=\$result }"
-    # Redefining the function refreshes its behavior without discarding widget
-    # wrappers installed by highlighting/autosuggestions.
-    (( ${+widgets[fzf-g$c-widget]} )) || zle -N "fzf-g$c-widget"
+    zle -N "fzf-g$c-widget"
     for keymap in emacs viins vicmd; do
       bindkey -M "$keymap" "^g^$c" "fzf-g$c-widget"
       bindkey -M "$keymap" "^g$c" "fzf-g$c-widget"
@@ -60,13 +58,11 @@ bind-git-helper() {
 FZF_GIT_SH="${FZF_GIT_SH:-"$HOME"/.local/bin/fzf-git.sh}"
 if command -v fzf &>/dev/null; then
   if [[ -r "$FZF_GIT_SH" ]]; then
-    if [[ -z ${_dotfiles_fzf_git_loaded-} ]]; then
-      for keymap in emacs viins vicmd; do
-        bindkey -M "$keymap" -r '^G'
-      done
-      unset keymap
-      source "$FZF_GIT_SH" && typeset -g _dotfiles_fzf_git_loaded=1
-    fi
+    for keymap in emacs viins vicmd; do
+      bindkey -M "$keymap" -r '^G'
+    done
+    unset keymap
+    source "$FZF_GIT_SH"
   else
     bind-git-helper f b t h r s
   fi

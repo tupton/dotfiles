@@ -1,5 +1,5 @@
-# Oh My Zsh owns compinit. Add completion search paths before it runs, not after
-# plugins have wrapped the completion widgets.
+# Oh My Zsh owns compinit. Add completion search paths before it runs, not after plugins have wrapped the completion widgets.
+
 typeset -gU fpath
 if command -v brew &>/dev/null; then
     () {

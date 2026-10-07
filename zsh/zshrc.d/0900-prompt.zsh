@@ -124,6 +124,7 @@ function prompt_reset() {
     PROMPT=$__prompt
 }
 
+# Terminal integrations decorate PROMPT, so track the selected mode separately.
 function prompt!() {
     if [[ ${_dotfiles_prompt_mode:-full} == full ]]; then
         prompt_simple
@@ -132,10 +133,4 @@ function prompt!() {
     fi
 }
 
-# Terminal integrations decorate PROMPT, so don't infer selection from its
-# current text. Preserve the chosen mode through an in-place reload.
-if [[ ${_dotfiles_prompt_mode:-full} == simple ]]; then
-    prompt_simple
-else
-    prompt_reset
-fi
+prompt_reset

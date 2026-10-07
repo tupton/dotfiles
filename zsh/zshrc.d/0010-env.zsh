@@ -1,4 +1,3 @@
-# Shell-wide defaults, independent of optional integrations.
 export HISTSIZE=65535
 export SAVEHIST=$HISTSIZE
 

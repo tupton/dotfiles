@@ -67,6 +67,23 @@ CircleCI runs `make test` against zsh 5.8.1 and 5.9. See `.circleci/config.yml`.
 - Use `$HOME` instead of `~` for portability in quoted strings
 - Check for command availability with `command -v <cmd> &>/dev/null` before using
 
+#### Startup phases
+
+The first two digits of a fragment's prefix identify its startup phase. The last two digits order files within that phase.
+
+| Prefix | Phase | Responsibility |
+|--------|-------|----------------|
+| `00` | Foundation | Environment variables, executable PATH, and completion search paths |
+| `01` | Framework | Oh My Zsh and plugin initialization, editor selection, and editing mode |
+| `02` | Helpers | Reusable functions and Git/JJ helpers |
+| `03` | Search integrations | fzf and Atuin initialization, with fzf before Atuin |
+| `04` | Command preferences | Personal aliases, `ls` options, and colors |
+| `05` | Terminal hooks | Herdr terminal and workspace naming hooks |
+| `06` | Custom widgets | Git selectors and the sesh picker |
+| `09` | Finalization | Prompt setup, iTerm decoration, personal keys, local extensions, zoxide, and final highlighting |
+
+These are load-order phases, not strict program categories. Dependencies determine placement. iTerm belongs in `09` because it decorates the prompt. Local extensions load before highlighting so their widgets are included. Prefixes `07` and `08` are unused space for future phases.
+
 ### Vim/Neovim
 - **Vim** (`vim/vimrc`): Uses vim-plug
 - **Neovim** (`nvim/init.lua`): Lua-based, Kickstart.nvim structure with the built-in `vim.pack` plugin manager (lockfile: `nvim/nvim-pack-lock.json`)
@@ -109,7 +126,7 @@ CircleCI runs `make test` against zsh 5.8.1 and 5.9. See `.circleci/config.yml`.
 ### Adding Zsh Functions/Aliases
 - Functions: Add to `zsh/zshrc.d/0200-functions.zsh`
 - Aliases: Add to `zsh/zshrc.d/0410-aliases.zsh`
-- Tool-specific: Create `zsh/zshrc.d/<four-digit-prefix>-<tool>.zsh` in dependency order
+- Tool-specific: Create `zsh/zshrc.d/<four-digit-prefix>-<tool>.zsh` in dependency order using the [startup phases](#startup-phases)
 
 ## Common Patterns
 

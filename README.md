@@ -29,6 +29,10 @@ Look at the `Makefile` to see which dotfiles are installed by default and which 
 
 Use `make list` to see a list of all targets, including the test targets and any auxiliary helper targets. More on test targets follows.
 
+## Zsh configuration
+
+The files in `zsh/zshrc.d/` use four-digit prefixes to set startup order. See [Zsh startup phases](AGENTS.md#startup-phases) for the group names and placement rules.
+
 ## Tests
 
 There is a `test` target in the Makefile. Not everything is tested, but I've attempted to verify the files that can be tested. If you know of a way to verify or test other dotfiles, please open an issue or let me know.

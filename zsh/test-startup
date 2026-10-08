@@ -66,6 +66,8 @@ assert-equal "${(j: :)events}" 'omz atuin local zoxide highlighting' 'Startup ph
 assert-equal "${LOCAL_EXTENSION_PARAMETER:-}" kept 'Local extension declarations stay global'
 assert-equal "${test_completion_handlers[fsh_theme]-}" _fsh_theme 'Theme completion registers after compinit'
 assert-equal "${test_completion_handlers[fsh_chroma]-}" _fsh_chroma 'Chroma completion registers after compinit'
+zstyle -s ':fsh:config' max-length highlight_max_length
+assert-equal "$highlight_max_length" 2000 'Highlighting limit accommodates the theme preview sample'
 assert-equal "$iterm_init_calls" 0 'No iTerm integration in Ghostty'
 assert-equal "${(j: :)ZSH_AUTOSUGGEST_STRATEGY}" 'atuin history' 'Suggestion ordering'
 [[ ${aliases[ls]} == 'ls -F'* ]] || fail 'Custom ls options were lost'

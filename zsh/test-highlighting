@@ -1,0 +1,47 @@
+#!/usr/bin/env zsh
+
+# Optional integration check against a real F-Sy-H checkout:
+# env -u FPATH zsh -dfi zsh/test-highlighting /path/to/F-Sy-H
+setopt pipe_fail
+repo=${0:A:h:h}
+plugin_dir=${1:-${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/F-Sy-H}
+plugin_dir=${plugin_dir:A}
+[[ -r "$plugin_dir/F-Sy-H.plugin.zsh" ]] || {
+    print 'Skipping F-Sy-H integration check: plugin is not installed.'
+    exit 0
+}
+
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-zsh-highlighting.XXXXXX") || exit 1
+trap 'rm -rf -- "$scratch"' EXIT
+export ZSH_CUSTOM="$scratch/custom"
+mkdir -p -- "$ZSH_CUSTOM/plugins" || exit 1
+ln -s -- "$plugin_dir" "$ZSH_CUSTOM/plugins/F-Sy-H" || exit 1
+zstyle ':fsh:config' work-dir "$scratch/cache"
+
+fail() { print -u2 -r -- "$*"; exit 1 }
+
+# Match startup order without running other integrations or using a compdump.
+autoload -Uz compinit
+compinit -D -i
+source "$repo/zsh/zshrc.d/0990-highlighting.zsh" || exit 1
+[[ ${_comps[fsh_theme]-} == _fsh_theme ]] || fail 'Theme completion is not registered'
+[[ ${_comps[fsh_chroma]-} == _fsh_chroma ]] || fail 'Chroma completion is not registered'
+[[ $_fsh_theme_name == clean ]] || fail 'Clean theme is not active'
+
+# --test pushes its sample onto the editor buffer stack. Exercise the same
+# highlight callback used by editing widgets, without executing the sample.
+fsh_theme --test clean || exit 1
+read -zr BUFFER || fail 'Theme preview did not provide a sample'
+[[ "$BUFFER" == *'# Sub-shell, assignments, math-mode'* ]] || fail 'Unexpected theme preview sample'
+CURSOR=$#BUFFER
+PREBUFFER=
+PENDING=0
+REGION_ACTIVE=0
+WIDGET=self-insert
+region_highlight=()
+_fsh_zle_highlight
+print -r -- "Preview: $#BUFFER characters, $#region_highlight highlight regions"
+(( $#region_highlight > 0 )) || fail 'Theme preview sample is not highlighted'
+[[ $_fsh_preview_theme_name == clean ]] || fail 'Clean preview theme is not active'
+
+print 'F-Sy-H integration checks passed.'

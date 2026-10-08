@@ -14,5 +14,6 @@ zstyle ':fsh:config' max-length 2000
             compdef _fsh_theme fsh_theme
             compdef _fsh_chroma fsh_chroma
         fi
+        fsh_theme -q clean
     fi
 }

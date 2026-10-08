@@ -64,6 +64,8 @@ assert-equal "$(bindkey -M viins '^I')" '"^I" fzf-completion' 'Tab uses upstream
 assert-equal "$fzf_default_completion" fzf-tab-complete 'Ordinary completion falls back to fzf-tab'
 assert-equal "${(j: :)events}" 'omz atuin local zoxide highlighting' 'Startup phase order'
 assert-equal "${LOCAL_EXTENSION_PARAMETER:-}" kept 'Local extension declarations stay global'
+assert-equal "${test_completion_handlers[fsh_theme]-}" _fsh_theme 'Theme completion registers after compinit'
+assert-equal "${test_completion_handlers[fsh_chroma]-}" _fsh_chroma 'Chroma completion registers after compinit'
 assert-equal "$iterm_init_calls" 0 'No iTerm integration in Ghostty'
 assert-equal "${(j: :)ZSH_AUTOSUGGEST_STRATEGY}" 'atuin history' 'Suggestion ordering'
 [[ ${aliases[ls]} == 'ls -F'* ]] || fail 'Custom ls options were lost'

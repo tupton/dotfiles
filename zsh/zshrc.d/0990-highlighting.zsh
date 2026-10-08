@@ -4,6 +4,12 @@
 () {
     local plugin="${ZSH_CUSTOM:-${ZSH:-$HOME/.oh-my-zsh}/custom}/plugins/F-Sy-H/F-Sy-H.plugin.zsh"
     if [[ -r "$plugin" && -d "${plugin:h}/functions" ]]; then
-        source "$plugin"
+        source "$plugin" || return
+        # Oh My Zsh runs compinit before this plugin adds its completion path.
+        if (( ${+functions[compdef]} )); then
+            autoload -Uz _fsh_theme _fsh_chroma
+            compdef _fsh_theme fsh_theme
+            compdef _fsh_chroma fsh_chroma
+        fi
     fi
 }

@@ -5,6 +5,8 @@ events+=(omz)
 (( ${fpath[(Ie)$TEST_BREW_PREFIX/share/zsh/site-functions]} )) || fail 'Completion path arrived after compinit'
 [[ "$path[1]" == "$HOME/.local/bin" ]] || fail 'Local bin arrived after plugin guards'
 autoload -Uz add-zsh-hook
+typeset -gA test_completion_handlers
+compdef() { test_completion_handlers[$2]=$1 }
 function _mise_hook_precmd() { return 0 }
 add-zsh-hook precmd _mise_hook_precmd
 bindkey -e

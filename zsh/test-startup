@@ -1,95 +1,52 @@
 #!/usr/bin/env zsh
 
-# Run with zsh -dfi: interactive widget behavior, but no user startup files.
+# Run with zsh -dfi: interactive startup, but no user startup files.
+# Checks only the load-order contracts that no single fragment shows.
 setopt pipe_fail
 repo=${0:A:h:h}
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-zsh-startup.XXXXXX") || exit 1
 trap 'rm -rf -- "$scratch"' EXIT
 export HOME="$scratch/home"
-mkdir -p -- "$HOME/.zshrc.d" "$scratch/brew/share/zsh/site-functions" || exit 1
+export ZSH="$HOME/.oh-my-zsh"
+unset ZSH_CUSTOM
+mkdir -p -- "$HOME/.zshrc.d" "$ZSH/custom/plugins/F-Sy-H/functions" \
+    "$scratch/brew/share/zsh/site-functions" || exit 1
 cp -- "$repo/zsh/zshrc" "$HOME/.zshrc" || exit 1
 cp -- "$repo"/zsh/zshrc.d/*.zsh "$HOME/.zshrc.d" || exit 1
-cp -- "$repo/zsh/tests/local.zsh" "$HOME/.zshrc.d/_local.zsh" || exit 1
-cp -- "$repo/zsh/tests/iterm-home/.iterm2_shell_integration.zsh" "$HOME/.iterm2_shell_integration.zsh" || exit 1
-print 'exit 99' > "$HOME/.zshrc.d/.hidden.zsh"
-mkdir -- "$HOME/.zshrc.d/directory.zsh"
 
 fail() { print -u2 -r -- "$*"; exit 1 }
 assert-equal() { [[ "$1" == "$2" ]] || fail "$3: expected '$2', got '$1'" }
-events=()
-omz_init_calls=0
-fzf_init_calls=0
-atuin_init_calls=0
-zoxide_init_calls=0
-highlight_init_calls=0
-iterm_init_calls=0
-local_extension_calls=0
 
-# Keep every initializer inside the fixture; never evaluate real tool hooks.
-ZSH="$repo/zsh/tests/omz"
-ZSH_CUSTOM="$ZSH/custom"
+# Stubs record when they run and what they see; they don't imitate the tools.
+events=()
+cat > "$ZSH/oh-my-zsh.sh" <<'EOF'
+events+=(omz)
+omz_plugins=("${plugins[@]}")
+omz_path=("${path[@]}")
+omz_fpath=("${fpath[@]}")
+EOF
+cat > "$ZSH/custom/plugins/F-Sy-H/F-Sy-H.plugin.zsh" <<'EOF'
+events+=(highlighting)
+fsh_theme() { return 0 }
+EOF
+print 'events+=(local)' > "$HOME/.zshrc.d/local.zsh"
+print 'exit 99' > "$HOME/.zshrc.d/.hidden.zsh"
+
 TERM=xterm-256color
-TERM_PROGRAM=ghostty
-TEST_BREW_PREFIX="$scratch/brew"
-FZF_GIT_SH="$scratch/not-present"
+brew_prefix="$scratch/brew"
 function /opt/homebrew/bin/brew() { return 0 }
-brew() { print -r -- "$TEST_BREW_PREFIX" }
-vim() { return 0 }
-nvim() { return 0 }
-opencode() { return 0 }
-fzf() {
-    [[ "$*" == --zsh ]] || return 1
-    cat "$repo/zsh/tests/fzf-init.zsh"
-}
-atuin() {
-    [[ "$*" == 'init zsh --disable-ai' ]] || return 1
-    cat "$repo/zsh/tests/atuin-init.zsh"
-}
-zoxide() {
-    [[ "$*" == 'init zsh' ]] || return 1
-    print -r -- '(( zoxide_init_calls += 1 ))'
-    print -r -- 'events+=(zoxide)'
-    print -r -- 'function __zoxide_hook() { return 0 }; add-zsh-hook chpwd __zoxide_hook'
-}
+brew() { print -r -- "$brew_prefix" }
+fzf() { print 'events+=(fzf)' }
+atuin() { print 'events+=(atuin)' }
+zoxide() { print 'events+=(zoxide)' }
 
 source "$HOME/.zshrc"
-assert-equal "$EDITOR" nvim 'Editor sees the activated environment'
-assert-equal "$(bindkey -M viins '^R')" '"^R" atuin-search-viins' 'Inherited Insert Ctrl-R'
-assert-equal "$(bindkey -M emacs '^R')" '"^R" atuin-search' 'Inherited Emacs Ctrl-R'
-assert-equal "$(bindkey -M vicmd '^R')" '"^R" fzf-history-widget' 'Inherited Normal Ctrl-R'
-assert-equal "$(bindkey -M vicmd '/')" '"/" atuin-search' 'Inherited Normal slash'
-assert-equal "$(bindkey -M viins '?')" '"?" self-insert' 'No AI question-mark binding'
-assert-equal "$(bindkey -M viins '^H')" '"^H" vi-backward-delete-char' 'Ctrl-H defaults'
-assert-equal "$(bindkey -M viins '^I')" '"^I" fzf-completion' 'Tab uses upstream fzf completion'
-assert-equal "$fzf_default_completion" fzf-tab-complete 'Ordinary completion falls back to fzf-tab'
-assert-equal "${(j: :)events}" 'omz atuin local zoxide highlighting' 'Startup phase order'
-assert-equal "${LOCAL_EXTENSION_PARAMETER:-}" kept 'Local extension declarations stay global'
-assert-equal "${test_completion_handlers[fsh_theme]-}" _fsh_theme 'Theme completion registers after compinit'
-assert-equal "${test_completion_handlers[fsh_chroma]-}" _fsh_chroma 'Chroma completion registers after compinit'
-assert-equal "${(j: :)highlight_theme_args}" '-q clean' 'Clean highlighting theme is applied'
-zstyle -s ':fsh:config' max-length highlight_max_length
-assert-equal "$highlight_max_length" 2000 'Highlighting limit accommodates the theme preview sample'
-assert-equal "$iterm_init_calls" 0 'No iTerm integration in Ghostty'
-assert-equal "${(j: :)ZSH_AUTOSUGGEST_STRATEGY}" 'atuin history' 'Suggestion ordering'
-[[ ${aliases[ls]} == 'ls -F'* ]] || fail 'Custom ls options were lost'
 
-for count in "$omz_init_calls" "$atuin_init_calls" "$fzf_init_calls" "$zoxide_init_calls" "$highlight_init_calls"; do
-    assert-equal "$count" 1 'Integration initializes at startup'
-done
-assert-equal "$local_extension_calls" 1 'Local extensions load at startup'
-
-(
-    unfunction fzf
-    path=("$HOME/.local/bin" /usr/bin /bin)
-    bindkey -d
-    source "$repo/zsh/zshrc.d/0100-oh-my-zsh.zsh"
-    (( ${plugins[(Ie)fzf-tab]} )) || fail 'fzf-tab is missing from the plugin list'
-    source "$repo/zsh/zshrc.d/0110-editing.zsh"
-    assert-equal "$(bindkey -M viins '^I')" '"^I" fzf-tab-complete' 'OMZ installs fzf-tab without fzf'
-    source "$repo/zsh/zshrc.d/0300-fzf.zsh"
-    assert-equal "$(bindkey -M viins '^I')" '"^I" expand-or-complete' 'Missing fzf restores ordinary Tab completion'
-    (( ! ${+_ftb_orig_widget} )) || fail 'fzf-tab remains enabled without fzf'
-    assert-equal "$fzf_init_calls" 1 'Missing fzf skips initialization'
-) || exit 1
+# fzf keeps fzf-tab's Tab as its fallback and Atuin takes over Ctrl-R from fzf;
+# local widgets exist before highlighting wraps them.
+assert-equal "${(j: :)events}" 'omz fzf atuin local zoxide highlighting' 'Startup order'
+assert-equal "$omz_plugins[1]" mise 'mise activates before the plugins that look up executables'
+(( ${omz_fpath[(Ie)$brew_prefix/share/zsh/site-functions]} )) || fail 'Completion path arrived after compinit'
+assert-equal "$omz_path[1]" "$HOME/.local/bin" 'Local bin precedes plugin executable checks'
 
 print 'Zsh startup checks passed.'

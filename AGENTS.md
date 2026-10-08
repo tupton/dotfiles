@@ -12,7 +12,7 @@ This is a personal dotfiles collection for macOS/Linux. Configs are organized by
 |------|---------|
 | Run all tests | `make test` |
 | Test zsh/bash syntax | `make test-zsh` / `make test-bash` |
-| Test zsh startup behavior | `make test-zsh-config` |
+| Test zsh startup behavior | `make test-zsh-startup` |
 | List all targets | `make list` |
 | Install all defaults | `make install` |
 | Install specific tool | `make install-<tool>` (e.g., `make install-git`) |
@@ -25,7 +25,7 @@ This is a personal dotfiles collection for macOS/Linux. Configs are organized by
 ### What Gets Tested
 1. **Shell scripts** - Parsed with `zsh --no-exec` and `bash -n` for syntax errors
 2. **Setup scripts** - All install/update scripts validated for shell syntax
-3. **Zsh behavior** - Isolated fixture homes check startup order, keymaps, and completion
+3. **Zsh startup** - An isolated fixture home checks the load-order contracts between startup phases; stubs record when tools initialize instead of imitating them
 
 Vim configs are not linted. Don't add vint back: it is unmaintained and broken on modern setuptools.
 

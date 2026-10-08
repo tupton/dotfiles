@@ -25,7 +25,10 @@ if command -v fzf &>/dev/null; then
   export FZF_TMUX=1
   export FZF_TMUX_OPTS="-p80%,60%"
 
+  # fzf keeps the current Tab widget as its completion fallback, so it loads
+  # after Oh My Zsh binds Tab to fzf-tab.
   eval "$(fzf --zsh)"
 elif (( ${+functions[disable-fzf-tab]} )); then
+  # Oh My Zsh loads fzf-tab unconditionally, but fzf-tab needs the fzf binary.
   disable-fzf-tab
 fi

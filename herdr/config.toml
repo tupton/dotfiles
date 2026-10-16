@@ -1,3 +1,5 @@
+onboarding = false
+
 [keys]
 prefix = "ctrl+a"
 split_vertical = ["prefix+|", "prefix+\\"]
@@ -81,4 +83,5 @@ enabled = false
 delivery = "terminal"
 
 [theme]
-name = "nord"
+name = "terminal"
+auto_switch = false

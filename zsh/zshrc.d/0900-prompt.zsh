@@ -41,8 +41,8 @@ zstyle ':vcs_info:*' enable jj git
     zstyle ':vcs_info:git:*' check-for-changes true
     zstyle ':vcs_info:git+set-message:*' hooks git-untracked git-aheadbehind git-remotebranch git-tagname
 
-    zstyle ':vcs_info:jj:*' formats "%F{yellow}%i%f %F{red}%m%f" "%F{blue}%b%f"
-    zstyle ':vcs_info:jj:*' actionformats "%F{yellow}%i%f %F{red}%m%f %F{green}%a%f" "%F{blue}%b%f"
+    zstyle ':vcs_info:jj:*' formats "%F{yellow}%i%f %F{blue}%b%f %F{red}%m%f"
+    zstyle ':vcs_info:jj:*' actionformats "%F{yellow}%i%f %F{blue}%b%f %F{red}%m%f" "%F{green}%a%f"
     zstyle ':vcs_info:jj:*' check-for-changes true
 }
 

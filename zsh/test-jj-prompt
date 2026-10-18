@@ -1,0 +1,279 @@
+#!/usr/bin/env zsh
+
+# Formatter checks need only zsh. Collection checks use isolated jj repositories
+# when jj is installed; no network or changes to the invoking repository.
+emulate -LR zsh
+setopt extendedglob pipe_fail
+repo=${0:A:h:h}
+source "$repo/zsh/zshrc.d/0220-jj.zsh"
+source "$repo/zsh/zshrc.d/0900-prompt.zsh"
+zmodload zsh/zutil
+
+fail() { print -u2 -r -- "$*"; exit 1 }
+assert-equal() { [[ "$1" == "$2" ]] || fail "$3: expected '$2', got '$1'" }
+plain() {
+    local text=${1//\%\%/$'\1'} color
+    for color in yellow cyan magenta red; do
+        text=${text//\%F\{$color\}/}
+    done
+    text=${text//\%f/}
+    REPLY=${text//$'\1'/%%}
+}
+format-fixture() {
+    local -A hook_com=(revision '' branch '' misc '' action '')
+    +vi-jj-format
+    zformat -f REPLY '%i%b%m%a' "i:$hook_com[revision]" \
+        "b:$hook_com[branch]" "m:$hook_com[misc]" "a:$hook_com[action]"
+    plain "$REPLY"
+}
+fixture() {
+    user_data=(change ab commit wc divergent false conflicts 0 changed 0 untracked 0)
+}
+record() { REPLY="${(pj:\0:)@}" }
+
+typeset -A user_data
+fixture
+format-fixture
+assert-equal "$REPLY" ab 'Empty bookmarkless change'
+user_data[changed]=3
+user_data[untracked]=1
+format-fixture
+assert-equal "$REPLY" 'ab *3 ?' 'File indicators'
+user_data[divergent]=true
+user_data[commit_short]=12
+user_data[conflicts]=2
+format-fixture
+assert-equal "$REPLY" 'ab/12 *3 ? !2 div' 'Current-change warnings'
+
+fixture
+record parent feature false
+user_data[contexts]=$REPLY
+user_data[work:parent]=2
+record feature origin true false 3 3 1 1
+user_data[remotes]=$REPLY
+user_data[changed]=3
+user_data[untracked]=1
+format-fixture
+assert-equal "$REPLY" 'ab ~feature ↟2 ↑3↓1 *3 ?' 'Default layout'
+
+fixture
+record wc feature false
+user_data[contexts]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab feature local' 'Direct, local-only bookmark'
+record feature origin true false 0 0 0 0
+user_data[remotes]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab feature' 'Synced tracking relationship'
+record feature origin true false 3 '' 0 0
+user_data[remotes]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab feature ↑≥3' 'Count bounds'
+record feature origin false false '' '' '' ''
+user_data[remotes]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab feature origin:deleted' 'Deleted remote target'
+record feature origin true true '' '' '' ''
+user_data[remotes]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab feature origin:conflict' 'Conflicted remote target'
+
+record feature origin true false 2 2 0 0 feature upstream true false 0 0 0 0
+user_data[remotes]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab feature origin:↑2 upstream' 'Multiple remotes'
+record wc feature false wc alias false
+user_data[contexts]=$REPLY
+record feature origin true false 2 2 0 0
+user_data[remotes]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab feature,alias feature@origin:↑2 alias:local' 'Multiple names'
+
+fixture
+record one left false two right false
+user_data[contexts]=$REPLY
+user_data[work:one]=2
+user_data[work:two]=1
+format-fixture
+assert-equal "$REPLY" 'ab ~left ↟2 local | ~right ↟1 local' 'Multiple contexts'
+record one left true
+user_data[contexts]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab ~left!' 'Conflicted bookmark skips comparisons'
+
+fixture
+record wc 'topic%F{red}$(not-a-command)' false
+user_data[contexts]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab topic%%F{red}$(not-a-command) local' 'Literal repository text'
+record wc $'topic\n\e' false
+user_data[contexts]=$REPLY
+format-fixture
+assert-equal "$REPLY" 'ab topic?? local' 'Terminal control bytes are not rendered'
+user_data=(error 1)
+format-fixture
+assert-equal "$REPLY" 'jj!' 'Collection failure'
+print 'JJ prompt formatter checks passed.'
+
+command -v jj &>/dev/null || {
+    print 'Skipping JJ collection checks: jj is not installed.'
+    exit 0
+}
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-jj-prompt.XXXXXX") || exit 1
+trap 'rm -rf -- "$scratch"' EXIT
+export HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/home/.config"
+export JJ_CONFIG="$scratch/config.toml" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+mkdir -p -- "$HOME" || exit 1
+cat > "$JJ_CONFIG" <<'EOF'
+[user]
+name = "Prompt test"
+email = "prompt@example.invalid"
+[snapshot]
+max-new-file-size = 16
+[signing]
+behavior = "drop"
+EOF
+
+export JJ_PROMPT_REAL=$(command -v jj) JJ_PROMPT_CALLS="$scratch/calls"
+cat > "$scratch/jj-counted" <<'EOF'
+#!/usr/bin/env zsh
+args="$*"
+print -r -- "${args//$'\n'/ }" >> "$JJ_PROMPT_CALLS"
+[[ -n $JJ_PROMPT_FAIL_TRACKING && $args == *'bookmark list'* ]] && exit 1
+exec "$JJ_PROMPT_REAL" "$@"
+EOF
+chmod +x "$scratch/jj-counted" || exit 1
+zstyle ':vcs_info:jj:*' command "$scratch/jj-counted"
+zstyle ':vcs_info:jj+post-backend:*' hooks jj-test
+typeset -A collected
+function +vi-jj-test() {
+    collected=("${(@kv)user_data}")
+    +vi-jj-format
+}
+run-jj() {
+    local output
+    output=$(command jj --no-pager --color=never "$@" 2>&1) || fail "jj $* failed:
+$output"
+}
+render() {
+    collected=()
+    : > "$JJ_PROMPT_CALLS"
+    vcs_info || fail 'vcs_info failed'
+    [[ -z ${collected[error]} ]] || fail 'JJ collection failed'
+    plain "$vcs_info_msg_0_"
+}
+
+run-jj git init --colocate "$scratch/work"
+cd "$scratch/work" || exit 1
+print base > base
+print remove > removed
+print ignored > .gitignore
+run-jj describe -m base
+run-jj bookmark create main
+git init --bare -q "$scratch/origin.git" || exit 1
+run-jj git remote add origin "$scratch/origin.git"
+run-jj git push --bookmark main
+run-jj new main
+
+render
+assert-equal "$REPLY" "${collected[change]} ~main" 'Empty @ after tracked bookmark'
+assert-equal "${collected[changed]}" 0 'Empty diff'
+assert-equal "${collected[untracked]}" 0 'No untracked files'
+calls=("${(@f)$(<"$JJ_PROMPT_CALLS")}")
+assert-equal "$#calls" 4 'Single-context subprocess budget'
+readonly_calls=("${(@M)calls:#*--ignore-working-copy*}")
+assert-equal "$#readonly_calls" 3 'Only status may snapshot'
+
+print modified > base
+print added > added
+rm -- removed
+print ignored > ignored
+mkdir untracked
+print 123456789012345678901234567890 > untracked/one
+print 123456789012345678901234567890 > untracked/two
+render
+assert-equal "$REPLY" "${collected[change]} ~main ↟1 *3 ?" 'Fresh snapshot and collapsed untracked directory'
+assert-equal "${collected[M]} ${collected[A]} ${collected[D]}" '1 1 1' 'Raw per-type counts'
+assert-equal "${collected[untracked]}" 1 'Oversized files remain untracked'
+zstyle -s ':vcs_info:jj:default:work' formats saved_format
+zstyle ':vcs_info:jj:*' formats '%i%m%b%a'
+render
+assert-equal "$REPLY" "${collected[change]} *3 ? ~main ↟1" 'Ordinary formats controls layout'
+zstyle ':vcs_info:jj:*' formats "$saved_format"
+run-jj bookmark set main -r @
+render
+assert-equal "$REPLY" "${collected[change]} main ↑1 *3 ?" 'Tracking counts use local perspective'
+
+# Ignored files alone must not produce ?. A read-only refresh is deliberately
+# stale and cannot recover a previous snapshot's untracked statistics.
+rm -- untracked/one untracked/two
+render
+[[ $REPLY != *'?'* ]] || fail 'Ignored files counted as untracked'
+zstyle ':vcs_info:jj:*' check-for-changes false
+print modified-again > base
+render
+calls=("${(@f)$(<"$JJ_PROMPT_CALLS")}")
+readonly_calls=("${(@M)calls:#*--ignore-working-copy*}")
+assert-equal "$#readonly_calls" "$#calls" 'Read-only mode never snapshots'
+zstyle ':vcs_info:jj:*' check-for-changes true
+
+# Merge parents retain distinct bookmark contexts. The empty merge revision
+# still counts as work, and inherited file conflicts are reported separately.
+run-jj new main -m left
+print left > base
+run-jj bookmark create left
+run-jj new main -m right
+print right > base
+run-jj bookmark create right
+run-jj new left right
+render
+[[ $REPLY == *'~left ↟2 local'* && $REPLY == *'~right ↟2 local'* ]] || fail "Merge contexts: $REPLY"
+assert-equal "${collected[parents]}" 2 'Merge parents'
+assert-equal "${collected[conflicts]}" 1 'Inherited file conflict'
+[[ $REPLY == *'!1'* ]] || fail 'File conflict warning missing'
+
+# A late failure discards even the fields collected successfully before it.
+export JJ_PROMPT_FAIL_TRACKING=1
+vcs_info
+plain "$vcs_info_msg_0_"
+assert-equal "$REPLY" 'jj!' 'No partial or stale status after a failed query'
+unset JJ_PROMPT_FAIL_TRACKING
+
+run-jj bookmark create '"literal%n$(malicious)"'
+render
+[[ $REPLY == *'literal%%n$(malicious)'* ]] || fail 'Bookmark prompt escapes were not quoted'
+malicious() { print injected > "$scratch/injected" }
+rendered=$(print -P -- '${vcs_info_msg_0_}')
+[[ ! -e "$scratch/injected" && $rendered == *'literal%n$(malicious)'* ]] || fail 'Repository text executed during prompt expansion'
+
+# A broken or missing jj executable must not select Git in a colocated repo.
+zstyle ':vcs_info:jj:*' command "$scratch/missing-jj"
+vcs_info
+plain "$vcs_info_msg_0_"
+assert-equal "$REPLY" 'jj!' 'No Git fallback'
+zstyle ':vcs_info:jj:*' command "$scratch/jj-counted"
+mkdir "$scratch/outside"
+cd "$scratch/outside" || exit 1
+vcs_info
+assert-equal "$vcs_info_msg_0_" '' 'Leaving a repository clears status'
+git init -q -b topic || exit 1
+vcs_info
+[[ $vcs_info_msg_0_ == *topic* && $vcs_info_msg_0_ != *jj!* ]] || fail 'Git backend changed'
+
+run-jj git init "$scratch/bookmarkless"
+cd "$scratch/bookmarkless" || exit 1
+render
+assert-equal "$REPLY" "${collected[change]}" 'Native workspace without bookmark context'
+calls=("${(@f)$(<"$JJ_PROMPT_CALLS")}")
+assert-equal "$#calls" 2 'Bookmarkless subprocess budget'
+
+# Concurrent rewrites leave two visible commits with the same change ID.
+run-jj describe -m initial
+operation=$(command jj --ignore-working-copy op log -G --limit 1 -T id) || exit 1
+run-jj describe -m first
+run-jj --at-op="$operation" describe -m second
+render
+assert-equal "${collected[divergent]}" true 'Divergent current change'
+assert-equal "$REPLY" "${collected[change]}/${collected[commit_short]} div" 'Divergent identity is distinguished'
+
+print 'JJ prompt collection checks passed.'

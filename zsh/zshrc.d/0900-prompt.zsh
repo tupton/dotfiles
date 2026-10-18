@@ -41,9 +41,128 @@ zstyle ':vcs_info:*' enable jj git
     zstyle ':vcs_info:git:*' check-for-changes true
     zstyle ':vcs_info:git+set-message:*' hooks git-untracked git-aheadbehind git-remotebranch git-tagname
 
-    zstyle ':vcs_info:jj:*' formats "%F{yellow}%i%f %F{blue}%b%f %F{red}%m%f"
-    zstyle ':vcs_info:jj:*' actionformats "%F{yellow}%i%f %F{blue}%b%f %F{red}%m%f" "%F{green}%a%f"
+    # %i: identity, %b: bookmark/tracking groups, %m: files, %a: warnings.
+    # Optional segments include their leading space. The functions below own
+    # symbols and colors; these ordinary vcs_info formats own the layout.
+    local jj_formats="%F{yellow}%i%f%b%m%a"
+    zstyle ':vcs_info:jj:*' formats "$jj_formats"
+    zstyle ':vcs_info:jj:*' actionformats "$jj_formats"
     zstyle ':vcs_info:jj:*' check-for-changes true
+    zstyle ':vcs_info:jj+post-backend:*' hooks jj-format
+}
+
+function _jj_prompt_escape() {
+    # Shell-safe collection alone is not prompt-safe. Keep repository text
+    # literal during prompt expansion and don't allow terminal control bytes.
+    REPLY=${${1//[[:cntrl:]]/?}//\%/%%}
+}
+
+function _jj_prompt_count() {
+    local symbol=$1 lower=$2 exact=$3
+    REPLY=''
+    if [[ -z $exact ]]; then
+        REPLY="${symbol}≥${lower}"
+    elif (( exact )); then
+        REPLY="${symbol}${exact}"
+    fi
+}
+
+function _jj_prompt_contexts() {
+    REPLY=''
+    [[ -n ${user_data[contexts]} ]] || return 0
+    local -a contexts=("${(@0)user_data[contexts]}") remotes groups
+    [[ -n ${user_data[remotes]} ]] && remotes=("${(@0)user_data[remotes]}")
+    local i=1 j k id name label tracking ahead behind conflict
+    while (( i <= $#contexts )); do
+        id=$contexts[i]
+        local -a names=() labels=() parts=()
+        conflict=0
+        while (( i <= $#contexts )) && [[ $contexts[i] == "$id" ]]; do
+            name=$contexts[i+1]
+            names+=("$name")
+            _jj_prompt_escape "$name"
+            label="%F{cyan}${REPLY}%f"
+            if [[ $contexts[i+2] == true ]]; then
+                label+='%F{red}!%f'
+                conflict=1
+            fi
+            labels+=("$label")
+            (( i += 3 ))
+        done
+        label="${(j:,:)labels}"
+        [[ $id != ${user_data[commit]} ]] && label="~$label"
+        parts+=("$label")
+        if (( ! conflict )); then
+            (( ${user_data[work:$id]:-0} )) && parts+=("%F{magenta}↟${user_data[work:$id]}%f")
+            for name in "${names[@]}"; do
+                local -a matches=()
+                for (( j = 1; j <= $#remotes; j += 8 )); do
+                    [[ $remotes[j] == "$name" ]] && matches+=("$j")
+                done
+                if (( ! $#matches )); then
+                    label=''
+                    if (( $#names > 1 )); then
+                        _jj_prompt_escape "$name"
+                        label="$REPLY:"
+                    fi
+                    parts+=("%F{yellow}${label}local%f")
+                fi
+                for k in "${matches[@]}"; do
+                    _jj_prompt_escape "$remotes[k+1]"
+                    label=$REPLY
+                    if (( $#names > 1 )); then
+                        _jj_prompt_escape "$name"
+                        label="$REPLY@$label"
+                    fi
+                    if [[ $remotes[k+2] == false ]]; then
+                        parts+=("%F{yellow}${label}:deleted%f")
+                    elif [[ $remotes[k+3] == true ]]; then
+                        parts+=("%F{red}${label}:conflict%f")
+                    else
+                        _jj_prompt_count ↑ "$remotes[k+4]" "$remotes[k+5]"
+                        ahead=$REPLY
+                        _jj_prompt_count ↓ "$remotes[k+6]" "$remotes[k+7]"
+                        behind=$REPLY
+                        tracking="${ahead}${behind}"
+                        [[ -n $tracking ]] && tracking="%F{magenta}${tracking}%f"
+                        if (( $#matches > 1 || $#names > 1 )); then
+                            tracking="%F{cyan}${label}%f${tracking:+:}${tracking}"
+                        fi
+                        [[ -n $tracking ]] && parts+=("$tracking")
+                    fi
+                done
+            done
+        fi
+        groups+=("${(j: :)parts}")
+    done
+    REPLY="${(j: | :)groups}"
+}
+
+function _jj_prompt_files() {
+    local -a parts
+    (( ${user_data[changed]} )) && parts+=("%F{red}*${user_data[changed]}%f")
+    (( ${user_data[untracked]} )) && parts+=('%F{yellow}?%f')
+    REPLY="${(j: :)parts}"
+}
+
+function +vi-jj-format() {
+    local REPLY
+    if [[ -n ${user_data[error]} ]]; then
+        hook_com[revision]='%F{red}jj!%f'
+        return 0
+    fi
+    hook_com[revision]=${user_data[change]}
+    [[ ${user_data[divergent]} == true ]] && hook_com[revision]+="/${user_data[commit_short]}"
+    _jj_prompt_contexts
+    hook_com[branch]="${REPLY:+ }${REPLY}"
+    _jj_prompt_files
+    hook_com[misc]="${REPLY:+ }${REPLY}"
+    local -a warnings
+    (( ${user_data[conflicts]} )) && warnings+=("!${user_data[conflicts]}")
+    [[ ${user_data[divergent]} == true ]] && warnings+=(div)
+    hook_com[action]=''
+    (( $#warnings )) && hook_com[action]=" %F{red}${(j: :)warnings}%f"
+    return 0
 }
 
 function +vi-git-untracked() {

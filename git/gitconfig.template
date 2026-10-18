@@ -46,7 +46,7 @@
 [core]
     excludesfile = ~/.gitignore-global
     ignorecase = true
-    pager = command -v delta >/dev/null 2>&1 && delta || less -RsXFi -x4 -j2
+    pager = git-pager
 [push]
     default = {GIT_PUSH_DEFAULT}
 [color]

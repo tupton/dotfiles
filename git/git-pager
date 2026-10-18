@@ -1,0 +1,7 @@
+#!/usr/bin/env zsh
+
+# A single command, so it reads stdin when spliced into a pipeline (fzf-git.sh)
+if command -v delta &>/dev/null; then
+  exec delta "$@"
+fi
+exec less -RsXFi -x4 -j2 "$@"

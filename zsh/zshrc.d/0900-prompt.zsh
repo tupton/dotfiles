@@ -73,11 +73,11 @@ function _jj_prompt_contexts() {
     local -a contexts=("${(@0)user_data[contexts]}") remotes groups
     [[ -n ${user_data[remotes]} ]] && remotes=("${(@0)user_data[remotes]}")
     local i=1 j k id name label tracking ahead behind conflict
-    while (( i <= $#contexts )); do
+    while (( i <= ${#contexts} )); do
         id=$contexts[i]
         local -a names=() labels=() parts=()
         conflict=0
-        while (( i <= $#contexts )) && [[ $contexts[i] == "$id" ]]; do
+        while (( i <= ${#contexts} )) && [[ $contexts[i] == "$id" ]]; do
             name=$contexts[i+1]
             names+=("$name")
             _jj_prompt_escape "$name"
@@ -96,7 +96,7 @@ function _jj_prompt_contexts() {
             (( ${user_data[work:$id]:-0} )) && parts+=("%F{magenta}↟${user_data[work:$id]}%f")
             for name in "${names[@]}"; do
                 local -a matches=()
-                for (( j = 1; j <= $#remotes; j += 8 )); do
+                for (( j = 1; j <= ${#remotes}; j += 8 )); do
                     [[ $remotes[j] == "$name" ]] && matches+=("$j")
                 done
                 if (( ! $#matches )); then

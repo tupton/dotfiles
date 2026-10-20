@@ -69,7 +69,7 @@ function _jj_vcs_collect() {
     user_data[contexts]="${(pj:\0:)reply}"
     local -Ua names targets
     local i id
-    for (( i = 1; i <= $#reply; i += 3 )); do
+    for (( i = 1; i <= ${#reply}; i += 3 )); do
         id=$reply[i]
         targets+=("$id")
         names+=("exact:$reply[i+1]")

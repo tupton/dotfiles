@@ -427,16 +427,6 @@ do
   --
   --  In this section we set up some autocommands to run build
   --  steps for certain plugins after they are installed or updated.
-  local function run_build(name, cmd, cwd)
-    local result = vim.system(cmd, { cwd = cwd }):wait()
-    if result.code ~= 0 then
-      local stderr = result.stderr or ''
-      local stdout = result.stdout or ''
-      local output = stderr ~= '' and stderr or stdout
-      if output == '' then output = 'No output from build command.' end
-      vim.notify(('Build failed for %s:\n%s'):format(name, output), vim.log.levels.ERROR)
-    end
-  end
 
   -- This autocommand runs after a plugin is installed or updated and
   --  runs the appropriate build command for that plugin if necessary.
@@ -447,16 +437,6 @@ do
       local name = ev.data.spec.name
       local kind = ev.data.kind
       if kind ~= 'install' and kind ~= 'update' then return end
-
-      if name == 'telescope-fzf-native.nvim' and vim.fn.executable 'make' == 1 then
-        run_build(name, { 'make' }, ev.data.path)
-        return
-      end
-
-      if name == 'LuaSnip' then
-        if vim.fn.has 'win32' ~= 1 and vim.fn.executable 'make' == 1 then run_build(name, { 'make', 'install_jsregexp' }, ev.data.path) end
-        return
-      end
 
       if name == 'nvim-treesitter' then
         if not ev.data.active then vim.cmd.packadd 'nvim-treesitter' end
@@ -508,9 +488,6 @@ do
     gh 'tpope/vim-rhubarb',
   }
 
-  -- Allow zip file reading
-  vim.pack.add { gh 'lbrayner/vim-rzip' }
-
   -- Prefer two-way merge with conflicts pre-resolved
   -- Requires gitconfig changes to use as git mergetool
   vim.pack.add { gh 'samoshkin/vim-mergetool' }
@@ -521,7 +498,6 @@ do
 
   -- JSON syntax, concealment, and formatting with gqaj
   vim.pack.add {
-    gh 'elzr/vim-json',
     gh 'tpope/vim-jdaddy',
   }
 
@@ -632,9 +608,6 @@ do
   }
 
   -- LSP Plugins
-
-  vim.pack.add { gh 'j-hui/fidget.nvim' }
-  require('fidget').setup {}
 
   -- Main LSP Configuration
 
@@ -839,6 +812,7 @@ do
   }
   require('mason').setup {}
   require('mason-lock').setup {}
+  require('fidget').setup {}
 
   -- Ensure the servers and tools above are installed
   --
@@ -894,7 +868,6 @@ do
 
   -- Copilot
   vim.pack.add {
-    gh 'copilotlsp-nvim/copilot-lsp',
     gh 'zbirenbaum/copilot.lua',
   }
   require('copilot').setup {
@@ -996,7 +969,6 @@ do
       ['*'] = { 'trim_whitespace' },
     },
   }
-  vim.keymap.set('', '<leader>f', function() require('conform').format { async = true, lsp_format = 'fallback' } end, { desc = '[F]ormat buffer' })
 
   -- Autocompletion
   -- blink-copilot and blink-cmp-git are sources used by blink.cmp
@@ -1112,18 +1084,11 @@ do
     signature = { enabled = true },
   }
 
-  -- Highlight todo, notes, etc in comments
-  -- plenary.nvim is already added above (typescript-tools dependency)
-  vim.pack.add { gh 'folke/todo-comments.nvim' }
-  require('todo-comments').setup {}
-
   -- Diagnostics display
   vim.pack.add { gh 'folke/trouble.nvim' }
   require('trouble').setup {}
   vim.keymap.set('n', '<leader>xx', '<cmd>Trouble diagnostics toggle<cr>', { desc = 'Diagnostics (Trouble)' })
   vim.keymap.set('n', '<leader>xX', '<cmd>Trouble diagnostics toggle filter.buf=0<cr>', { desc = 'Buffer Diagnostics (Trouble)' })
-  vim.keymap.set('n', '<leader>xL', '<cmd>Trouble loclist toggle<cr>', { desc = 'Location List (Trouble)' })
-  vim.keymap.set('n', '<leader>xQ', '<cmd>Trouble qflist toggle<cr>', { desc = 'Quickfix List (Trouble)' })
 
   -- Focus mode for prose filetypes
   vim.pack.add { gh 'folke/zen-mode.nvim' }
@@ -1134,15 +1099,6 @@ do
     pattern = { '*.md', '*.markdown', '*.txt', 'COMMIT_EDITMSG' },
     callback = function() require('zen-mode').open { window = { width = 0.65 } } end,
   })
-
-  -- Color highlighting
-  vim.pack.add { gh 'uga-rosa/ccc.nvim' }
-  require('ccc').setup {
-    highlighter = {
-      auto_enable = true,
-    },
-    lsp = true,
-  }
 
   -- Collection of various small independent plugins/modules
   -- nvim-treesitter-textobjects must be added before mini.nvim so mini.ai can use treesitter specs
@@ -1204,11 +1160,23 @@ do
     window = { suffix = '' },
   }
 
-  -- Better un/commenting, text object
-  require('mini.comment').setup()
-
   -- Highlight the word under the cursor
   require('mini.cursorword').setup()
+
+  -- Highlight hex colors and todo-style keywords followed by a colon, e.g. `TODO:`
+  local hipatterns = require 'mini.hipatterns'
+  local function keywords(words)
+    return vim.tbl_map(function(word) return '%f[%w]()' .. word .. '():' end, words)
+  end
+  hipatterns.setup {
+    highlighters = {
+      fixme = { pattern = keywords { 'FIXME', 'FIX', 'BUG', 'ISSUE' }, group = 'MiniHipatternsFixme' },
+      hack = { pattern = keywords { 'HACK', 'WARN', 'WARNING', 'XXX', 'PERF' }, group = 'MiniHipatternsHack' },
+      todo = { pattern = keywords { 'TODO' }, group = 'MiniHipatternsTodo' },
+      note = { pattern = keywords { 'NOTE', 'INFO' }, group = 'MiniHipatternsNote' },
+      hex_color = hipatterns.gen_highlighter.hex_color(),
+    },
+  }
 
   -- Diff hunk manipulation
   require('mini.diff').setup {
@@ -1363,11 +1331,11 @@ do
   ---@param buf integer
   ---@param language string
   local function treesitter_try_attach(buf, language)
-    -- Check if a parser exists and load it
-    if not vim.treesitter.language.add(language) then return end
-
     -- Check if the buffer is valid (might not be after install completes)
     if not vim.api.nvim_buf_is_valid(buf) then return end
+
+    -- Check if a parser exists and load it
+    if not vim.treesitter.language.add(language) then return end
 
     -- Enable syntax highlighting and other treesitter features
     vim.treesitter.start(buf, language)
@@ -1443,17 +1411,6 @@ do
       legacy_commands = false,
     }
   end
-
-  -- Enforce better vim motions and text objects
-  vim.pack.add {
-    gh 'MunifTanjim/nui.nvim',
-    gh 'm4xshen/hardtime.nvim',
-  }
-  require('hardtime').setup {
-    disable_mouse = false,
-    max_count = 7,
-    max_time = 500,
-  }
 
   -- Smear cursor on motions
   vim.pack.add { gh 'sphamba/smear-cursor.nvim' }

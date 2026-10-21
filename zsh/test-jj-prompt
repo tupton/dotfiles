@@ -5,8 +5,10 @@
 emulate -LR zsh
 setopt extendedglob pipe_fail
 repo=${0:A:h:h}
-source "$repo/zsh/zshrc.d/0220-jj.zsh"
-source "$repo/zsh/zshrc.d/0900-prompt.zsh"
+source "$repo/zsh/zshrc.d/0810-vcs-jj.zsh"
+autoload -Uz vcs_info
+# Match the prompt's backends, so Git fallback checks are meaningful.
+zstyle ':vcs_info:*' enable jj git
 zmodload zsh/zutil
 
 fail() { print -u2 -r -- "$*"; exit 1 }
@@ -22,7 +24,9 @@ plain() {
 format-fixture() {
     local -A hook_com=(revision '' branch '' misc '' action '')
     +vi-jj-format
-    zformat -f REPLY '%i%b%m%a' "i:$hook_com[revision]" \
+    local format
+    zstyle -s ':vcs_info:jj:*' formats format
+    zformat -f REPLY "$format" "i:$hook_com[revision]" \
         "b:$hook_com[branch]" "m:$hook_com[misc]" "a:$hook_com[action]"
     plain "$REPLY"
 }
@@ -242,6 +246,8 @@ unset JJ_PROMPT_FAIL_TRACKING
 run-jj bookmark create '"literal%n$(malicious)"'
 render
 [[ $REPLY == *'literal%%n$(malicious)'* ]] || fail 'Bookmark prompt escapes were not quoted'
+# The prompt enables prompt_subst, which is what makes injection possible.
+setopt prompt_subst
 malicious() { print injected > "$scratch/injected" }
 rendered=$(print -P -- '${vcs_info_msg_0_}')
 [[ ! -e "$scratch/injected" && $rendered == *'literal%n$(malicious)'* ]] || fail 'Repository text executed during prompt expansion'

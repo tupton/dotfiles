@@ -75,14 +75,15 @@ The first two digits of a fragment's prefix identify its startup phase. The last
 |--------|-------|----------------|
 | `00` | Foundation | Environment variables, executable PATH, and completion search paths |
 | `01` | Framework | Oh My Zsh and plugin initialization, editor selection, and editing mode |
-| `02` | Helpers | Reusable functions and Git/JJ helpers |
+| `02` | Helpers | Reusable functions and Git helpers |
 | `03` | Search integrations | fzf and Atuin initialization, with fzf before Atuin |
 | `04` | Command preferences | Personal aliases, `ls` options, and colors |
 | `05` | Terminal hooks | Herdr terminal and workspace naming hooks |
 | `06` | Custom widgets | Git selectors and the sesh picker |
+| `08` | VCS status | `vcs_info` adapters: Git hooks and the local jj backend, each with its formats |
 | `09` | Finalization | Prompt setup, iTerm decoration, personal keys, local extensions, zoxide, and final highlighting |
 
-These are load-order phases, not strict program categories. Dependencies determine placement. iTerm belongs in `09` because it decorates the prompt. Local extensions load before highlighting so their widgets are included. Prefixes `07` and `08` are unused space for future phases.
+These are load-order phases, not strict program categories. Dependencies determine placement. iTerm belongs in `09` because it decorates the prompt. Local extensions load before highlighting so their widgets are included. Prefix `07` is unused space for a future phase.
 
 ### Vim/Neovim
 - **Vim** (`vim/vimrc`): Uses vim-plug

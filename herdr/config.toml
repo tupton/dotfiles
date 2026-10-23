@@ -72,7 +72,7 @@ agent_panel_sort = "priority"
 
 [ui.sidebar.agents]
 rows = [
-    ["state_icon", "state_text", "workspace"],
+    ["state_icon", "workspace"],
     ["agent", "terminal_title_stripped"],
 ]
 

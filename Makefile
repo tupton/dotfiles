@@ -171,6 +171,9 @@ install-claude : install-local-bin
 	cp -p -- claude/claude-extract-automode "$(HOME)"/.local/bin/claude-extract-automode
 	claude/install-settings
 
+install-ghostty :
+	cp -p -- ghostty/config "$(HOME)"/Library/Application\ Support/com.mitchellh.ghostty/config
+
 test : test-setup test-zsh test-zsh-startup test-jj-prompt test-bash
 
 test-setup :

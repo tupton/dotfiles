@@ -27,3 +27,11 @@ b64dec() {
     local input="${1:-$(pbpaste)}"
     echo -n "$input" | base64 --decode -i -
 }
+
+gh-approve() {
+    echo -n "$@" | xargs -n 1 -I {} gh pr review {} --approve
+}
+
+gh-merge-auto() {
+    echo -n "$@" | xargs -n 1 -I {} gh pr merge {} --squash --auto
+}

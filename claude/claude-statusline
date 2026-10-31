@@ -8,7 +8,7 @@ model=$(echo "$input" | jq -r '.model.display_name')
 dir=$(echo "$input" | jq -r '.workspace.current_dir')
 dir_display="${dir/#$HOME/~}"
 if command -v compact-path &>/dev/null; then
-  dir_display=$(compact-path --trigger=20 "$dir_display")
+  dir_display=$(compact-path --trigger=20 --truncate "$dir_display")
 fi
 
 branch=""
@@ -56,14 +56,14 @@ usage_color() {
 
 # Time until a window resets, coarse: 3d, 4h12m, or 7m.
 until_reset() {
-  local delta=$(( $1 - $(date +%s) ))
+  local delta=$(($1 - $(date +%s)))
   [ "$delta" -lt 0 ] && delta=0
   if [ "$delta" -ge 86400 ]; then
-    printf "%dd" $(( delta / 86400 ))
+    printf "%dd" $((delta / 86400))
   elif [ "$delta" -ge 3600 ]; then
-    printf "%dh%02dm" $(( delta / 3600 )) $(( (delta % 3600) / 60 ))
+    printf "%dh%02dm" $((delta / 3600)) $(((delta % 3600) / 60))
   else
-    printf "%dm" $(( delta / 60 ))
+    printf "%dm" $((delta / 60))
   fi
 }
 

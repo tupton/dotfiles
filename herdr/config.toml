@@ -38,18 +38,6 @@ type = "plugin_action"
 command = "nicosuave.memex.palette"
 description = "memex session palette"
 
-[[keys.command]]
-key = "prefix+alt+r"
-type = "plugin_action"
-command = "chmarax.gitview.toggle"
-description = "git view sidebar"
-
-[[keys.command]]
-key = "prefix+cmd+alt+r"
-type = "plugin_action"
-command = "chmarax.gitview.toggle-tab"
-description = "git view tab"
-
 [terminal]
 new_cwd = "follow"
 

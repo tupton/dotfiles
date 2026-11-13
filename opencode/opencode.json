@@ -50,6 +50,15 @@
         "disabled": true,
         "type": "local",
         "command": ["npx", "-y", "@playwright/mcp@latest"]
+      },
+      "datagrip": {
+        "disabled": false,
+        "type": "remote",
+        "url": "http://127.0.0.1:64402/stream",
+        "oauth": false,
+        "headers": {
+          "IJ_MCP_SERVER_PROJECT_PATH": "{env:IJ_MCP_SERVER_PROJECT_PATH}"
+        }
       }
     }
   }

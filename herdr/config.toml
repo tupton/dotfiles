@@ -38,6 +38,11 @@ type = "plugin_action"
 command = "nicosuave.memex.palette"
 description = "memex session palette"
 
+[[keys.command]]
+key = "prefix+ctrl+r"
+type = "plugin_action"
+command = "persiyanov.reviewr.toggle"
+
 [terminal]
 new_cwd = "follow"
 

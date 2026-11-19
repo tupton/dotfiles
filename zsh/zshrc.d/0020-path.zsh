@@ -28,3 +28,7 @@ typeset -gU path fpath
     path=("$HOME/.local/bin" "${path[@]}")
 }
 export PATH
+
+# brew shellenv exports FPATH. Keep it local so child shells do not inherit
+# this shell's plugin paths and force Oh My Zsh to rebuild the completion dump.
+typeset +x FPATH

@@ -2,10 +2,47 @@
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {
-      "next-devtools": {
-        "disabled": true,
+      "chrome-devtools": {
         "type": "local",
-        "command": ["npx", "-y", "next-devtools-mcp"]
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@latest"
+        ]
+      },
+      "datadog": {
+        "disabled": true,
+        "type": "remote",
+        "url": "https://mcp.datadoghq.com/v1/mcp"
+      },
+      "datagrip": {
+        "disabled": false,
+        "type": "remote",
+        "url": "http://127.0.0.1:64402/stream",
+        "oauth": false,
+        "headers": {
+          "IJ_MCP_SERVER_PROJECT_PATH": "{env:IJ_MCP_SERVER_PROJECT_PATH}"
+        }
+      },
+      "drive": {
+        "disabled": true,
+        "type": "remote",
+        "url": "https://drivemcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "scope": "https://www.googleapis.com/auth/drive.readonly",
+          "client_id": "{file:~/.config/opencode/secrets/drive-client-id}",
+          "client_secret": "{file:~/.config/opencode/secrets/drive-client-secret}",
+          "redirect_uri": "http://127.0.0.1:19876/callback"
+        }
+      },
+      "figma": {
+        "disabled": true,
+        "type": "remote",
+        "url": "https://mcp.figma.com/mcp",
+        "oauth": {
+          "client_id": "{env:FIGMA_CLIENT_ID}",
+          "client_secret": "{env:FIGMA_CLIENT_SECRET}"
+        }
       },
       "linear": {
         "disabled": false,
@@ -17,48 +54,34 @@
         "type": "local",
         "command": ["npx", "-y", "@mantine/mcp-server"]
       },
-      "datadog": {
-        "disabled": true,
-        "type": "remote",
-        "url": "https://mcp.datadoghq.com/v1/mcp"
-      },
-      "figma": {
-        "disabled": true,
-        "type": "remote",
-        "url": "https://mcp.figma.com/mcp",
-        "oauth": {
-          "client_id": "{env:FIGMA_CLIENT_ID}",
-          "client_secret": "{env:FIGMA_CLIENT_SECRET}"
-        }
-      },
-      "statsig": {
-        "disabled": true,
-        "type": "remote",
-        "url": "https://api.statsig.com/v1/mcp"
-      },
       "metabase": {
         "disabled": true,
         "type": "remote",
         "url": "https://wizehire.metabaseapp.com/api/metabase-mcp"
       },
-      "granola": {
+      "next-devtools": {
         "disabled": true,
-        "type": "remote",
-        "url": "https://mcp.granola.ai/mcp"
+        "type": "local",
+        "command": ["npx", "-y", "next-devtools-mcp"]
       },
       "playwright": {
         "disabled": true,
         "type": "local",
         "command": ["npx", "-y", "@playwright/mcp@latest"]
       },
-      "datagrip": {
-        "disabled": false,
+      "slack": {
         "type": "remote",
-        "url": "http://127.0.0.1:64402/stream",
-        "oauth": false,
-        "headers": {
-          "IJ_MCP_SERVER_PROJECT_PATH": "{env:IJ_MCP_SERVER_PROJECT_PATH}"
+        "url": "https://mcp.slack.com/mcp",
+        "oauth": {
+          "client_id": "{file:~/.config/opencode/slack-client-id}",
+          "redirect_uri": "http://localhost:3118/callback",
+          "scope": "search:read.public search:read.private search:read.im search:read.mpim channels:history groups:history im:history mpim:history"
         }
+      },
+      "statsig": {
+        "disabled": true,
+        "type": "remote",
+        "url": "https://api.statsig.com/v1/mcp"
       }
     }
   }

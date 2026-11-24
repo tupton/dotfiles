@@ -171,6 +171,9 @@ install-claude : install-local-bin
 	cp -p -- claude/claude-extract-automode "$(HOME)"/.local/bin/claude-extract-automode
 	claude/install-settings
 
+install-macparakeet : install-local-bin
+	cp -p -- macparakeet/macparakeet-sync "$(HOME)"/.local/bin/macparakeet-sync
+
 install-ghostty :
 	cp -p -- ghostty/config "$(HOME)"/Library/Application\ Support/com.mitchellh.ghostty/config
 
@@ -186,7 +189,7 @@ test-setup :
 	@echo "All setup scripts parsed successfully."
 
 test-zsh :
-	@for zsh in zsh/zshrc zsh/zshrc.d/*.zsh zsh/test-* git/git-* claude/claude-extract-automode ; do \
+	@for zsh in zsh/zshrc zsh/zshrc.d/*.zsh zsh/test-* git/git-* claude/claude-extract-automode macparakeet/macparakeet-sync ; do \
 		echo "Parsing $$zsh" ; \
 		if [ -f "$$zsh" ] && ! zsh --no-exec "$$zsh" ; then \
 			exit 1 ; \

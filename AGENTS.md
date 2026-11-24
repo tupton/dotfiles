@@ -46,6 +46,7 @@ CircleCI runs `make test` against zsh 5.8.1 and 5.9. See `.circleci/config.yml`.
 | `herdr/` | Herdr multiplexer config |
 | `claude/` | Claude Code settings installer, statusline and auto-mode helper scripts (`make install-claude`) |
 | `opencode/` | OpenCode config (`make install-opencode`) |
+| `macparakeet/` | Script that syncs MacParakeet prompt results into Obsidian, run by Hazel (`make install-macparakeet`) |
 | `Karabiner-Elements/` | Keyboard remapping (goku edn format) |
 | `tarsnap/` | Backup configuration (not installed by default) |
 | `system/` | macOS system-level fixes |

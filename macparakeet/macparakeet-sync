@@ -1,0 +1,201 @@
+#!/usr/bin/env zsh
+# Copy MacParakeet prompt results into the Obsidian vault.
+#
+# Usage:
+#   macparakeet-sync <path inside a meeting folder>
+#   macparakeet-sync --all
+#
+# Hazel passes any file inside a meeting's UUID folder; the script works out the
+# meeting and re-syncs all of it. Each sync replaces every note carrying that
+# meeting's meetingID, so renames, re-runs, and deleted prompt results are
+# picked up. Notes for meetings deleted in MacParakeet are left alone.
+#
+# MACPARAKEET_RECORDINGS and MACPARAKEET_SYNC_DEST override the default paths.
+
+set -euo pipefail
+zmodload zsh/system
+
+# Hazel runs scripts with a minimal PATH.
+path=(/opt/homebrew/bin /usr/local/bin $path)
+export LC_ALL=C
+
+recordings="${MACPARAKEET_RECORDINGS:-$HOME/Library/Application Support/MacParakeet/meeting-recordings}"
+dest="${MACPARAKEET_SYNC_DEST:-$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Vault/meetings/MacParakeet}"
+
+if ! command -v jq &>/dev/null; then
+    echo "macparakeet-sync: jq is required" >&2
+    exit 1
+fi
+
+# Print the meeting folder (the one holding manifest.json) containing $1.
+meeting_dir_for() {
+    local dir="${1:A}"
+    [[ -d "$dir" ]] || dir="${dir:h}"
+    while [[ "$dir" == "$recordings"/* ]]; do
+        if [[ -f "$dir/manifest.json" ]]; then
+            print -r -- "$dir"
+            return 0
+        fi
+        dir="${dir:h}"
+    done
+    return 1
+}
+
+# Filename part: whitespace, slashes, and colons become single hyphens.
+slug() {
+    local s="${1//[[:space:]\/:]/-}"
+    while [[ "$s" == *--* ]]; do s="${s//--/-}"; done
+    s="${s#-}"
+    print -r -- "${s%-}"
+}
+
+yaml_string() {
+    jq -Rn --arg s "$1" '$s'
+}
+
+sync_meeting() {
+    local dir="$1"
+    local manifest="$dir/manifest.json"
+    local results="$dir/prompt-results.json"
+
+    local meeting_id title created meeting_status
+    meeting_id="$(jq -r '.meeting.id' "$manifest")"
+    title="$(jq -r '.meeting.title' "$manifest")"
+    created="$(jq -r '.meeting.createdAt' "$manifest")"
+    meeting_status="$(jq -r '.meeting.status' "$manifest")"
+
+    if [[ "$meeting_status" != completed ]]; then
+        echo "skip ${dir:t}: status is $meeting_status"
+        return 0
+    fi
+
+    local epoch day month_dir daily
+    epoch="$(TZ=UTC date -j -f '%Y-%m-%dT%H:%M:%SZ' "$created" +%s)"
+    day="$(date -r "$epoch" +%Y-%m-%d)"
+    month_dir="$dest/$(date -r "$epoch" +%Y/%m-%B)"
+    daily="[[$(date -r "$epoch" +%Y-%m-%d-%A)]]"
+
+    # MacParakeet labels become tags; Obsidian tags can't contain whitespace.
+    local -aU labels
+    labels=(${(f)"$(jq -r '.meeting.meetingLabels[]?.name
+        | gsub("^[#\\s]+|\\s+$"; "") | gsub("\\s+"; "-") | select(length > 0)' "$manifest")"})
+
+    local base
+    base="$day-$(slug "${title#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] }")"
+
+    # Speaker labels from the transcript section, in order of first appearance.
+    local -aU speakers
+    if [[ -f "$dir/meeting.md" ]]; then
+        speakers=(${(f)"$(awk '
+            /^## Transcript$/ { in_t = 1; next }
+            /^## / { in_t = 0 }
+            in_t && /^\*\*.+\*\*$/ { print substr($0, 3, length($0) - 4) }
+        ' "$dir/meeting.md")"})
+    fi
+
+    local people_yaml="people: []"
+    if (( ${#speakers} )); then
+        people_yaml="people:"
+        local speaker
+        for speaker in "${speakers[@]}"; do
+            people_yaml+=$'\n'"  - $(yaml_string "[[$speaker]]")"
+        done
+    fi
+
+    local tmp
+    tmp="$(mktemp -d "${TMPDIR:-/tmp}/macparakeet-sync.XXXXXX")"
+    trap "rm -rf -- ${(q)tmp}" EXIT
+
+    # Write fresh notes into $tmp, then swap them into the vault.
+    local -a written
+    local count=0
+    if [[ -f "$results" ]]; then
+        count="$(jq 'if type == "array" then length else 0 end' "$results")"
+    fi
+
+    local i name result_id content file label
+    for (( i = 0; i < count; i++ )); do
+        name="$(jq -r ".[$i].name" "$results")"
+        result_id="$(jq -r ".[$i].id" "$results")"
+        content="$(jq -r ".[$i].content" "$results")"
+
+        file="$base-$(slug "$name").md"
+        if (( ${written[(Ie)$file]} )); then
+            file="$base-$(slug "$name")-$(jq -r ".[$i].index" "$results").md"
+        fi
+        if [[ -f "$month_dir/$file" ]] \
+            && ! grep -qx "meetingID: $meeting_id" "$month_dir/$file"; then
+            file="${file%.md}-${meeting_id[1,8]}.md"
+        fi
+        written+=("$file")
+
+        {
+            print -r -- "---"
+            print -r -- "tags:"
+            print -r -- "  - meeting-notes"
+            print -r -- "  - ai-generated"
+            for label in "${labels[@]}"; do
+                print -r -- "  - $(yaml_string "$label")"
+            done
+            print -r -- "meeting-name: $(yaml_string "$title")"
+            print -r -- "meetingID: $meeting_id"
+            print -r -- "result-id: $result_id"
+            print -r -- "daily: $(yaml_string "$daily")"
+            print -r -- "$people_yaml"
+            print -r -- "source: $(yaml_string "$dir")"
+            print -r -- "---"
+            print -r -- "# $name"
+            print
+            print -r -- "$content"
+        } > "$tmp/$file"
+    done
+
+    # Remove notes from earlier syncs of this meeting that are no longer current.
+    local old
+    if [[ -d "$dest" ]]; then
+        { grep -rlx --include='*.md' "meetingID: $meeting_id" "$dest" 2>/dev/null || true; } \
+            | while IFS= read -r old; do
+                if [[ "${old:h}" != "$month_dir" ]] || (( ! ${written[(Ie)${old:t}]} )); then
+                    rm -f -- "$old"
+                    echo "removed ${old#$dest/}"
+                fi
+            done
+    fi
+
+    (( ${#written} )) || { echo "skip ${dir:t}: no prompt results"; return 0; }
+
+    mkdir -p -- "$month_dir"
+    for file in "${written[@]}"; do
+        if ! cmp -s "$tmp/$file" "$month_dir/$file"; then
+            mv -f -- "$tmp/$file" "$month_dir/$file"
+            echo "wrote ${month_dir#$dest/}/$file"
+        fi
+    done
+}
+
+if (( $# != 1 )); then
+    echo "usage: ${0:t} <path inside a meeting folder> | --all" >&2
+    exit 2
+fi
+
+# Serialise runs: Hazel can fire for several files of one meeting at once.
+lockfile="${TMPDIR:-/tmp}/macparakeet-sync.lock"
+: >> "$lockfile"
+zsystem flock -t 120 "$lockfile"
+
+if [[ "$1" == --all ]]; then
+    failed=0
+    for manifest in "$recordings"/*/manifest.json(N); do
+        if ! ( sync_meeting "${manifest:h}" ); then
+            echo "macparakeet-sync: failed ${manifest:h:t}" >&2
+            failed=1
+        fi
+    done
+    exit $failed
+else
+    if ! dir="$(meeting_dir_for "$1")"; then
+        echo "macparakeet-sync: $1 is not inside a meeting folder under $recordings" >&2
+        exit 1
+    fi
+    sync_meeting "$dir"
+fi

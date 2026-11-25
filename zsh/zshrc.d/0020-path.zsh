@@ -26,6 +26,7 @@ typeset -gU path fpath
     [[ ! -d "$HOME/.yarn/bin" ]] || path=("$HOME/.yarn/bin" "$HOME/.config/yarn/global/node_modules/.bin" "${path[@]}")
     [[ ! -d "$HOME/.deno/bin" ]] || path=("$HOME/.deno/bin" "${path[@]}")
     [[ ! -d "$HOME/.lmstudio/bin" ]] || path=("$HOME/.lmstudio/bin" "${path[@]}")
+    [[ ! -d "$HOME/.omlx/bin" ]] || path=("$HOME/.omlx/bin" "${path[@]}")
     path=("$HOME/.local/bin" "${path[@]}")
 }
 export PATH

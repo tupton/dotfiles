@@ -47,12 +47,21 @@
       "linear": {
         "disabled": false,
         "type": "local",
-        "command": ["npx", "-y", "mcp-remote", "https://mcp.linear.app/mcp"]
+        "command": [
+          "npx",
+          "-y",
+          "mcp-remote",
+          "https://mcp.linear.app/mcp"
+        ]
       },
       "mantine": {
         "disabled": true,
         "type": "local",
-        "command": ["npx", "-y", "@mantine/mcp-server"]
+        "command": [
+          "npx",
+          "-y",
+          "@mantine/mcp-server"
+        ]
       },
       "metabase": {
         "disabled": true,
@@ -62,12 +71,20 @@
       "next-devtools": {
         "disabled": true,
         "type": "local",
-        "command": ["npx", "-y", "next-devtools-mcp"]
+        "command": [
+          "npx",
+          "-y",
+          "next-devtools-mcp"
+        ]
       },
       "playwright": {
         "disabled": true,
         "type": "local",
-        "command": ["npx", "-y", "@playwright/mcp@latest"]
+        "command": [
+          "npx",
+          "-y",
+          "@playwright/mcp@latest"
+        ]
       },
       "slack": {
         "type": "remote",

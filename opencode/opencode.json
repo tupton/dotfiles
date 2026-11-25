@@ -101,5 +101,34 @@
         "url": "https://api.statsig.com/v1/mcp"
       }
     }
+  },
+  "provider": {
+    "omlx": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "oMLX",
+      "options": {
+        "baseURL": "http://127.0.0.1:8765/v1",
+        "apiKey": "{file:~/.config/opencode/secrets/omlx-api-key}"
+      },
+      "models": {
+        "Inkling-2-Mini-oQ4e-mtp": {
+          "name": "Inkling-2-Mini-oQ4e-mtp",
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "attachment": true,
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          }
+        }
+      }
+    }
   }
 }

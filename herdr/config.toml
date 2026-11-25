@@ -63,9 +63,15 @@ window_title = "{workspace}: {terminal_title}"
 status_indicators = "symbols"
 agent_panel_sort = "priority"
 
+sidebar_width = 32
+sidebar_max_width = 42
+
+[ui.sidebar.spaces]
+row_gap = 1
+
 [ui.sidebar.agents]
 rows = [
-    ["state_icon", "workspace"],
+    ["state_icon", "workspace", "tab"],
     ["agent", "terminal_title_stripped"],
 ]
 

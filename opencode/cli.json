@@ -4,7 +4,7 @@
     "name": "system"
   },
   "keybinds": {
-    "input.newline": "shift+return,ctrl+return,alt+return"
+    "input.newline": "shift+return"
   },
   "plugins": [
     "./herdr-opencode",

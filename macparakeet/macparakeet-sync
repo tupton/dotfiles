@@ -89,7 +89,10 @@ sync_meeting() {
         speakers=(${(f)"$(awk '
             /^## Transcript$/ { in_t = 1; next }
             /^## / { in_t = 0 }
-            in_t && /^\*\*.+\*\*$/ { print substr($0, 3, length($0) - 4) }
+            in_t && /^\*\*.+\*\*$/ {
+                speaker = substr($0, 3, length($0) - 4)
+                if (speaker != "Me" && speaker != "Unattributed") print speaker
+            }
         ' "$dir/meeting.md")"})
     fi
 

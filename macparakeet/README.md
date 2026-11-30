@@ -23,7 +23,8 @@ Requires `jq` (Homebrew).
   title is dropped; whitespace, `/`, and `:` become hyphens.
 - **Frontmatter**: `tags` (`meeting-notes`, `ai-generated`, and the meeting's
   MacParakeet labels with whitespace as hyphens), `meeting-name`, `meetingID`, `result-id`, `daily`
-  (link to the daily note), `people` (speaker labels as links, unfiltered),
+  (link to the daily note), `people` (speaker labels as links, excluding `Me`
+  and `Unattributed`),
   `source` (the UUID folder).
 - Only meetings with `status: completed` and at least one prompt result produce
   notes.

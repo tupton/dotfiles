@@ -29,7 +29,7 @@
         "type": "remote",
         "url": "https://drivemcp.googleapis.com/mcp/v1",
         "oauth": {
-          "scope": "https://www.googleapis.com/auth/drive.readonly",
+          "scope": "https://www.googleapis.com/auth/drive.readonly offline_access",
           "client_id": "{file:~/.config/opencode/secrets/drive-client-id}",
           "client_secret": "{file:~/.config/opencode/secrets/drive-client-secret}",
           "redirect_uri": "http://127.0.0.1:19876/callback"

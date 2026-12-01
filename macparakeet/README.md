@@ -27,7 +27,8 @@ Requires `jq` (Homebrew).
   and `Unattributed`),
   `source` (the UUID folder).
 - Only meetings with `status: completed` and at least one prompt result produce
-  notes.
+  notes. Files written while recording, before `manifest.json` exists (such as
+  `notes.md`), are skipped without an error.
 - Each sync replaces every note with the meeting's `meetingID`, so renames,
   re-runs, and deleted prompt results clean up after themselves. Unchanged notes
   are not rewritten.

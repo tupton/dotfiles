@@ -197,6 +197,12 @@ if [[ "$1" == --all ]]; then
     exit $failed
 else
     if ! dir="$(meeting_dir_for "$1")"; then
+        # During recording MacParakeet writes files such as notes.md before
+        # manifest.json exists; Hazel fires again once the manifest appears.
+        if [[ "${1:A}" == "$recordings"/?* ]]; then
+            echo "skip ${${1:A}#$recordings/}: no manifest.json yet"
+            exit 0
+        fi
         echo "macparakeet-sync: $1 is not inside a meeting folder under $recordings" >&2
         exit 1
     fi

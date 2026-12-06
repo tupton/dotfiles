@@ -111,8 +111,8 @@
         "apiKey": "{file:~/.config/opencode/secrets/omlx-api-key}"
       },
       "models": {
-        "Inkling-2-Mini-oQ4e-mtp": {
-          "name": "Inkling-2-Mini-oQ4e-mtp",
+        "Qwen4-35B-A3B-oQ4e-mtp": {
+          "name": "Qwen4-35B-A3B-oQ4e-mtp",
           "modalities": {
             "input": [
               "text",

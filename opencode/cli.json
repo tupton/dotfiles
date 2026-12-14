@@ -4,7 +4,12 @@
     "name": "system"
   },
   "keybinds": {
-    "input.newline": "shift+return"
+    "input.newline": "shift+return",
+    "prompt.stash": "ctrl+q",
+    "prompt.stash.pop": "<leader>z",
+    "session.aside": "<leader>/",
+    "session.message.user.previous": "<leader>[",
+    "session.message.user.next": "<leader>]"
   },
   "plugins": [
     "./herdr-opencode",

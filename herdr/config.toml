@@ -20,16 +20,19 @@ focus_agent = "prefix+ctrl+1..9"
 open_worktree = "prefix+ctrl+g"
 remove_worktree = "prefix+alt+g"
 
+# Popups don't inherit HERDR_ENV, which sesh needs to pick its herdr backend.
 [[keys.command]]
 key = "prefix+ctrl+j"
-type = "plugin_action"
-command = "fedeya.herdr-sesh.open"
+type = "popup"
+command = "env HERDR_ENV=1 sesh picker -i -H -d --preview"
+width = "85%"
+height = "80%"
 description = "open sesh picker"
 
 [[keys.command]]
 key = "prefix+ctrl+o"
 type = "plugin_action"
-command = "fedeya.herdr-sesh.last"
+command = "melvinto.last-workspace.last"
 description = "jump to previous workspace"
 
 [[keys.command]]

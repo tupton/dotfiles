@@ -65,7 +65,7 @@
       "metabase": {
         "disabled": true,
         "type": "remote",
-        "url": "https://wizehire.metabaseapp.com/api/metabase-mcp"
+        "url": "{env:METABASE_MCP_URL}"
       },
       "next-devtools": {
         "disabled": true,
